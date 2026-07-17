@@ -6,6 +6,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().default(5000),
   API_BASE_URL: z.string().url().default("http://localhost:5000"),
   CLIENT_ORIGINS: z.string().default("http://localhost:3000"),
+  API_HOSTS: z.string().default("localhost,127.0.0.1"),
   STORE_ROOT_DOMAIN: z.string().default("kruviq.com"),
   MONGODB_URI: z.string().min(1),
   REDIS_URL: z.string().min(1),
@@ -29,3 +30,4 @@ const envSchema = z.object({
 export const env = envSchema.parse(process.env);
 export const isProduction = env.NODE_ENV === "production";
 export const clientOrigins = env.CLIENT_ORIGINS.split(",").map((origin) => origin.trim());
+export const apiHosts = env.API_HOSTS.split(",").map((host) => host.trim().toLowerCase());
