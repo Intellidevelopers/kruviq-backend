@@ -2,8 +2,9 @@ import { NextFunction, Request, Response } from "express";
 import { AppError } from "../common/errors/app-error";
 import { env } from "../config/env";
 import { StoreModel } from "../modules/stores/models/store.model";
+import { asyncHandler } from "./async-handler";
 
-export async function tenantMiddleware(req: Request, _res: Response, next: NextFunction) {
+export const tenantMiddleware = asyncHandler(async (req: Request, _res: Response, next: NextFunction) => {
   const host = req.hostname.toLowerCase();
   const root = env.STORE_ROOT_DOMAIN.toLowerCase();
   const isApiHost = host.startsWith("api.") || host === "localhost" || host.startsWith("127.0.0.1");
@@ -29,4 +30,4 @@ export async function tenantMiddleware(req: Request, _res: Response, next: NextF
     subscriptionPlan: store.subscription?.plan ?? "free"
   };
   next();
-}
+});

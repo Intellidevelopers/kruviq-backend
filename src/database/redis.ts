@@ -13,10 +13,17 @@ redis.on("error", (error) => {
 });
 
 export async function connectRedis() {
-  if (redis.status === "ready") {
+  // Don't call connect() if already connecting, connected, or reconnecting
+  const activeStatuses = ["connecting", "connect", "ready", "reconnecting"];
+  if (activeStatuses.includes(redis.status)) {
     return;
   }
 
-  await redis.connect();
-  logger.info("Redis connected");
+  try {
+    await redis.connect();
+    logger.info("Redis connected");
+  } catch (error) {
+    logger.error("Failed to connect to Redis", error);
+    // Don't crash the server if Redis is down
+  }
 }
