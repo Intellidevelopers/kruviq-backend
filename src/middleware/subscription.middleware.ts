@@ -1,0 +1,43 @@
+import { NextFunction, Request, Response } from "express";
+import { AppError } from "../common/errors/app-error";
+import { StoreModel } from "../modules/stores/models/store.model";
+
+const productLimits: Record<string, number> = {
+  free: 20,
+  starter: 100,
+  business: Number.MAX_SAFE_INTEGER,
+  premium: Number.MAX_SAFE_INTEGER
+};
+
+export function enforceProductLimit() {
+  return async (req: Request, _res: Response, next: NextFunction) => {
+    let storeId = req.actor?.storeId ?? req.tenant?.storeId ?? req.body?.storeId;
+    
+    // If no storeId yet but we have a productId param, get storeId from the product
+    if (!storeId && req.params?.id) {
+      const { ProductModel } = await import("../modules/products/models/product.model");
+      const product = await ProductModel.findById(req.params.id).select("storeId").lean();
+      if (!product) {
+        throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found");
+      }
+      storeId = product.storeId;
+    }
+
+    if (!storeId) {
+      throw new AppError(400, "STORE_CONTEXT_REQUIRED", "Store context is required (provide storeId in request body or use a store-specific access token/subdomain)");
+    }
+    const store = await StoreModel.findById(storeId).select("subscription usage ownerId").lean();
+    if (!store) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+    // Verify the actor owns this store
+    if (req.actor?.id && String(store.ownerId) !== String(req.actor.id)) {
+      throw new AppError(403, "FORBIDDEN", "You do not have permission to access this store");
+    }
+    const limit = productLimits[store.subscription?.plan ?? "free"] ?? productLimits.free;
+    if ((store.usage?.products ?? 0) >= limit) {
+      throw new AppError(402, "PLAN_LIMIT_REACHED", "Product limit reached for the current plan");
+    }
+    next();
+  };
+}

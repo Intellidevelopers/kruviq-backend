@@ -1,0 +1,2992 @@
+{
+  "info": {
+    "name": "kruviq-backend",
+    "description": "Master Postman collection for the Kruviq multi-tenant SaaS backend. Covers authentication, users, stores, products, orders, categories, customers, inventory, analytics, subscriptions, discounts, themes, notifications, reports, payments, domains, search, uploads, settings, dashboard, admin, emails, and health checks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "apiVersion",
+      "value": "v1"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "storeId",
+      "value": "000000000000000000000001"
+    },
+    {
+      "key": "productId",
+      "value": "000000000000000000000002"
+    },
+    {
+      "key": "orderId",
+      "value": "000000000000000000000003"
+    },
+    {
+      "key": "resourceId",
+      "value": "000000000000000000000004"
+    },
+    {
+      "key": "customDomain",
+      "value": "demo-store.com"
+    },
+    {
+      "key": "subdomain",
+      "value": "demo-store"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+          "if (!pm.request.headers.has('Content-Type') && pm.request.body && pm.request.body.mode === 'raw') {",
+          "  pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response is JSON when body is present', function () {",
+          "  if (pm.response.text()) pm.response.to.have.header('Content-Type');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentication, session management, cookie auth, access tokens, and refresh-token rotation.",
+      "item": [
+        {
+          "name": "Signup Business Owner",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a business owner account, stores a hashed password, queues email verification OTP, and returns an access token plus secure cookies.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "auth",
+                "signup"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Owner\",\n  \"email\": \"owner@example.com\",\n  \"password\": \"Password123!\",\n  \"phone\": \"+2348012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Signup successful', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?.accessToken) { pm.collectionVariables.set('accessToken', jsonData.data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Authenticates an existing account and creates a refresh-token session.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\",\n  \"password\": \"Password123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login successful', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?.accessToken) { pm.collectionVariables.set('accessToken', jsonData.data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Rotates the refresh token using the refreshToken cookie and returns a new access token.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "auth",
+                "refresh"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Refresh token successful', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?.accessToken) { pm.collectionVariables.set('accessToken', jsonData.data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Revokes the current session and clears auth cookies.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "auth",
+                "logout"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Verifies an email address using an OTP.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/verify-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "auth",
+                "verify-email"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\",\n  \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resend OTP",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Resends an email verification OTP.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/resend-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "auth",
+                "resend-otp"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Sends a password reset token to the user's email if the email exists.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "auth",
+                "forgot-password"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Resets the user's password using a valid reset token.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "auth",
+                "reset-password"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"replace-with-reset-token\",\n  \"password\": \"NewPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "Authenticated user profile and password-management endpoints.",
+      "item": [
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Returns the authenticated user's profile.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "users",
+                "me"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Current User",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Updates profile fields for the authenticated user.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "users",
+                "me"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Owner Updated\",\n  \"phone\": \"+2348099999999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Changes password after validating the current password and revokes existing sessions.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/users/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "users",
+                "change-password"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Password123!\",\n  \"nextPassword\": \"Password456!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Stores",
+      "description": "Store setup, onboarding gate, subdomain reservation, and custom domain verification bootstrap.",
+      "item": [
+        {
+          "name": "Create Store",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a tenant store (subdomain is not set yet - user will set it in domain setup step).",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/stores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "stores"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Store\",\n  \"logo\": \"https://example.com/logo.png\",\n  \"banner\": \"https://example.com/banner.png\",\n  \"description\": \"A complete demo store for testing the Kruviq backend API.\",\n  \"category\": \"Fashion\",\n  \"phoneNumber\": \"+2348012345678\",\n  \"whatsappNumber\": \"+2348012345678\",\n  \"address\": \"15 Commerce Avenue, Lagos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Store created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('storeId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup Domain",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Sets the preferred subdomain for the store (e.g., 'demo-store' becomes 'demo-store.kruviq.com').",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/stores/{{storeId}}/setup-domain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "stores",
+                "{{storeId}}",
+                "setup-domain"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subdomain\": \"demo-store\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Domain setup completed', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?.subdomain) { pm.collectionVariables.set('subdomain', jsonData.data.subdomain); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Store",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Updates store profile, media, category, contact, or address details.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/stores/{{storeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "stores",
+                "{{storeId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated production-ready storefront description.\",\n  \"category\": \"Beauty\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Custom Domain",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Adds a premium/custom domain and returns DNS verification data.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/stores/{{storeId}}/domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "stores",
+                "{{storeId}}",
+                "domains"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hostname\": \"{{customDomain}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Dashboard Gate",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Checks whether onboarding is complete. Dashboard remains blocked until store setup, domain setup, and first product creation are complete.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/stores/{{storeId}}/dashboard-gate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "stores",
+                "{{storeId}}",
+                "dashboard-gate"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "description": "Product catalog, variants, media, inventory quantities, duplication, featured products, and subscription-limit enforcement.",
+      "item": [
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Lists products owned by the authenticated business owner.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/products?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a product and enforces subscription product limits. First product activates the dashboard gate.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "products"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"name\": \"Classic Shirt\",\n  \"description\": \"Premium cotton shirt with multiple sizes and colors.\",\n  \"images\": [\n    \"https://example.com/products/shirt.jpg\"\n  ],\n  \"quantity\": 50,\n  \"availability\": \"in_stock\",\n  \"price\": 12500,\n  \"discount\": {\n    \"kind\": \"percentage\",\n    \"value\": 10\n  },\n  \"sizes\": [\n    \"S\",\n    \"M\",\n    \"L\"\n  ],\n  \"colors\": [\n    \"black\",\n    \"white\"\n  ],\n  \"featured\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Product created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('productId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate Product",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Duplicates an existing product for the same store owner and applies subscription-limit checks.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/products/{{productId}}/duplicate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "products",
+                "{{productId}}",
+                "duplicate"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a product.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "products",
+                "{{productId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 11500,\n  \"featured\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a product scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "products",
+                "{{productId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "description": "Order creation, status management, filtering, pagination, and server-calculated totals.",
+      "item": [
+        {
+          "name": "List Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Lists orders with optional status filtering.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/orders?page=1&limit=20&status=pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates an order and calculates total server-side from item quantity and unitPrice.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "orders"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"status\": \"pending\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"Classic Shirt\",\n      \"quantity\": 2,\n      \"unitPrice\": 12500\n    }\n  ],\n  \"customer\": {\n    \"name\": \"Jane Customer\",\n    \"email\": \"jane@example.com\",\n    \"phone\": \"+2348011111111\",\n    \"address\": \"21 Market Road, Abuja\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Order created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('orderId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Order",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Updates order status or customer/order metadata.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "orders",
+                "{{orderId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"processing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Order",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes an order scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "orders",
+                "{{orderId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "description": "Product categorization, hierarchy, images, and active/archive lifecycle.",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Categories. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/categories?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Categories",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Categories resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "categories"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"name\": \"Shirts\",\n  \"slug\": \"shirts\",\n  \"description\": \"All shirt products\",\n  \"image\": \"https://example.com/category.jpg\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Categories created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Categories",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Categories resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/categories/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "categories",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Premium Shirts\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Categories",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Categories resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/categories/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "categories",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "description": "Customer records, contact details, customer status, and searchable customer history.",
+      "item": [
+        {
+          "name": "List Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Customers. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/customers?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "customers"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Customers",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Customers resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "customers"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"name\": \"Jane Customer\",\n  \"email\": \"jane@example.com\",\n  \"phone\": \"+2348011111111\",\n  \"address\": \"21 Market Road, Abuja\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Customers created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Customers",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Customers resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/customers/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "customers",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+2348022222222\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Customers",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Customers resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/customers/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "customers",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "description": "Product stock tracking, SKU records, low-stock thresholds, and reserved quantities.",
+      "item": [
+        {
+          "name": "List Inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Inventory. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/inventory?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "inventory"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Inventory",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Inventory resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/inventory",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "inventory"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"productId\": \"{{productId}}\",\n  \"sku\": \"SHIRT-BLK-M\",\n  \"quantity\": 50,\n  \"lowStockThreshold\": 5,\n  \"reservedQuantity\": 0,\n  \"status\": \"in_stock\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Inventory created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Inventory",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Inventory resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/inventory/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "inventory",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 25,\n  \"status\": \"in_stock\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Inventory",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Inventory resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/inventory/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "inventory",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "description": "Store views, visitors, revenue, products sold, conversion rate, orders, and WhatsApp-click analytics.",
+      "item": [
+        {
+          "name": "List Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Analytics. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/analytics?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "analytics"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Analytics",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Analytics resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "analytics"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"metric\": \"visitors\",\n  \"value\": 125,\n  \"period\": \"daily\",\n  \"metadata\": {\n    \"source\": \"storefront\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Analytics created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Analytics",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Analytics resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/analytics/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "analytics",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 140,\n  \"metadata\": {\n    \"source\": \"storefront\",\n    \"campaign\": \"launch\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Analytics",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Analytics resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/analytics/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "analytics",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "description": "Plan records, plan status, renewal dates, and usage snapshots.",
+      "item": [
+        {
+          "name": "List Subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Subscriptions. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/subscriptions?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "subscriptions"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Subscriptions",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Subscriptions resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/subscriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "subscriptions"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"plan\": \"starter\",\n  \"status\": \"active\",\n  \"renewsAt\": \"2026-12-31T00:00:00.000Z\",\n  \"usage\": {\n    \"products\": 30\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Subscriptions created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Subscriptions",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Subscriptions resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/subscriptions/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "subscriptions",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"business\",\n  \"usage\": {\n    \"products\": 120\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Subscriptions",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Subscriptions resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/subscriptions/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "subscriptions",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Discounts",
+      "description": "Discount codes, fixed/percentage values, active windows, and archive lifecycle.",
+      "item": [
+        {
+          "name": "List Discounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Discounts. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/discounts?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "discounts"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Discounts",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Discounts resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/discounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "discounts"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"code\": \"LAUNCH10\",\n  \"kind\": \"percentage\",\n  \"value\": 10,\n  \"startsAt\": \"2026-07-16T00:00:00.000Z\",\n  \"endsAt\": \"2026-08-16T00:00:00.000Z\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Discounts created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Discounts",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Discounts resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/discounts/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "discounts",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Discounts",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Discounts resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/discounts/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "discounts",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Themes",
+      "description": "Storefront theme settings, colors, font choices, and theme activation lifecycle.",
+      "item": [
+        {
+          "name": "List Themes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Themes. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/themes?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "themes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Themes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Themes resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/themes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "themes"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"name\": \"Modern Retail\",\n  \"primaryColor\": \"#111827\",\n  \"secondaryColor\": \"#14b8a6\",\n  \"fontFamily\": \"Inter\",\n  \"settings\": {\n    \"layout\": \"grid\"\n  },\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Themes created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Themes",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Themes resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/themes/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "themes",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"primaryColor\": \"#0f172a\",\n  \"settings\": {\n    \"layout\": \"editorial\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Themes",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Themes resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/themes/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "themes",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "description": "Email and in-app notification records with read/archive lifecycle.",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Notifications. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/notifications?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Notifications",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Notifications resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "notifications"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"title\": \"Low stock\",\n  \"message\": \"Classic Shirt is almost out of stock.\",\n  \"channel\": \"in_app\",\n  \"status\": \"unread\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Notifications created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Notifications",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Notifications resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/notifications/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "notifications",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"read\",\n  \"readAt\": \"2026-07-16T10:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Notifications",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Notifications resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/notifications/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "notifications",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "description": "Report job records for orders, customers, inventory, and analytics exports.",
+      "item": [
+        {
+          "name": "List Reports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Reports. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/reports?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Reports",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Reports resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "reports"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"name\": \"July Orders\",\n  \"kind\": \"orders\",\n  \"status\": \"queued\",\n  \"filters\": {\n    \"from\": \"2026-07-01\",\n    \"to\": \"2026-07-31\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reports created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Reports",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Reports resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "reports",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"fileUrl\": \"https://example.com/reports/july-orders.csv\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Reports",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Reports resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "reports",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "description": "Payment provider references, amount/currency records, and payment lifecycle states.",
+      "item": [
+        {
+          "name": "List Payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Payments. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/payments?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Payments",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Payments resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "payments"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"provider\": \"paystack\",\n  \"reference\": \"PSK_123456\",\n  \"amount\": 25000,\n  \"currency\": \"NGN\",\n  \"status\": \"pending\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Payments created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Payments",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Payments resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/payments/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "payments",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"successful\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Payments",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Payments resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/payments/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "payments",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Domains",
+      "description": "Custom-domain records, DNS verification tokens, SSL status, and active/archive lifecycle.",
+      "item": [
+        {
+          "name": "List Domains",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Domains. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/domains?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "domains"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Domains",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Domains resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "domains"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"hostname\": \"{{customDomain}}\",\n  \"verified\": false,\n  \"sslStatus\": \"pending\",\n  \"dnsVerificationToken\": \"dns-token-example\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Domains created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Domains",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Domains resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/domains/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "domains",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verified\": true,\n  \"sslStatus\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Domains",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Domains resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/domains/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "domains",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "description": "Store configuration grouped by key/value records. Values support JSON objects and secret flags.",
+      "item": [
+        {
+          "name": "List Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Paginated list endpoint for Settings. Supports tenant isolation through the authenticated business owner and optional search/status filters where implemented.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/settings?page=1&limit=20&search=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "settings"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page, capped at 100."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional search term for searchable modules."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional status filter."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Settings",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Creates a Settings resource scoped to the current store. Include storeId when the token is not scoped to one store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "settings"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"key\": \"checkout\",\n  \"value\": {\n    \"requirePhone\": true\n  },\n  \"group\": \"checkout\",\n  \"isSecret\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Settings created', function () { pm.response.to.have.status(200); });",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data?._id) { pm.collectionVariables.set('resourceId', jsonData.data._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "Partially updates a Settings resource. Replace resourceId with the target document id.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/settings/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "settings",
+                "{{resourceId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": {\n    \"requirePhone\": true,\n    \"allowGuestCheckout\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Settings",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Deletes a Settings resource scoped to the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/settings/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "settings",
+                "{{resourceId}}"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "description": "Cross-resource search over products, orders, and customers.",
+      "item": [
+        {
+          "name": "Search All Resources",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Searches products, orders, and customers visible to the authenticated store owner.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/search?q=shirt&type=all&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "shirt"
+                },
+                {
+                  "key": "type",
+                  "value": "all",
+                  "description": "all | products | orders | customers"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Uploads",
+      "description": "Cloudinary-backed image upload endpoints for logos, banners, and product images.",
+      "item": [
+        {
+          "name": "Upload Image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Uploads one image file to Cloudinary using multipart/form-data. Use key `file` for the image and optional `folder`.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/uploads/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "uploads",
+                "image"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "folder",
+                  "value": "kruviq/products",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select an image file."
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "description": "Business dashboard summary and onboarding-facing aggregate data.",
+      "item": [
+        {
+          "name": "Get Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Returns revenue, visitors, orders, products, and customers for the authenticated owner/store.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "dashboard"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Super-admin platform-level operational endpoints.",
+      "item": [
+        {
+          "name": "Platform Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Returns platform-wide user, store, order, and revenue counts. Requires platform management permission.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "admin"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Platform Stores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Lists all stores across the platform for super-admin operations.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/admin/stores?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "admin",
+                "stores"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Emails",
+      "description": "Transactional email endpoints using Nodemailer.",
+      "item": [
+        {
+          "name": "Send Transactional Email",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Sends a transactional email. Requires settings-management permission.",
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/emails/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{apiVersion}}",
+                "emails",
+                "send"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"customer@example.com\",\n  \"subject\": \"Welcome to Kruviq\",\n  \"html\": \"<h1>Welcome</h1><p>Your store is ready.</p>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "description": "Public operational health checks for API, MongoDB, and Redis.",
+      "item": [
+        {
+          "name": "API Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Checks API process health.",
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Database Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Checks MongoDB connection state.",
+            "url": {
+              "raw": "{{baseUrl}}/health/database",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "database"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Redis Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Checks Redis connectivity with PING.",
+            "url": {
+              "raw": "{{baseUrl}}/health/redis",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "redis"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Versioned API Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Versioned health endpoint also available under `/api/{{apiVersion}}/health`.",
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
