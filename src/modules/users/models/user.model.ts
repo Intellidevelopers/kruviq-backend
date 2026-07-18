@@ -35,7 +35,7 @@ const userSchema = new Schema<UserDocument>(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: Object.values(Roles), default: Roles.BUSINESS_OWNER, index: true },
     emailVerifiedAt: Date,
-    sessions: [sessionSchema]
+    sessions: { type: [sessionSchema], default: [] }
   },
   { timestamps: true }
 );

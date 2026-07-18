@@ -79,6 +79,10 @@ export class AuthService {
     if (!user) {
       throw new AppError(401, "INVALID_REFRESH_TOKEN", "Refresh token is invalid");
     }
+    // Ensure sessions array exists
+    if (!user.sessions) {
+      user.sessions = [];
+    }
     const session = user.sessions.find((candidate) => String(candidate._id) === payload.sessionId);
     if (!session || session.revokedAt || session.refreshTokenHash !== hashToken(refreshToken)) {
       throw new AppError(401, "INVALID_REFRESH_TOKEN", "Refresh token is invalid");
@@ -218,16 +222,22 @@ export class AuthService {
       }
     );
 
+    // Only include domain in cookie options if env.COOKIE_DOMAIN is defined
+    const cookieOptions: any = {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "lax",
+      expires: expiresAt
+    };
+    
+    if (env.COOKIE_DOMAIN) {
+      cookieOptions.domain = env.COOKIE_DOMAIN;
+    }
+
     return {
       accessToken,
       refreshToken,
-      cookieOptions: {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? "none" : "lax",
-        domain: env.COOKIE_DOMAIN,
-        expires: expiresAt
-      } as const
+      cookieOptions
     };
   }
 }

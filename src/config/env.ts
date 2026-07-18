@@ -11,7 +11,7 @@ const envSchema = z.object({
   MONGODB_URI: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(24),
   JWT_REFRESH_SECRET: z.string().min(24),
-  ACCESS_TOKEN_TTL: z.string().default("15m"),
+  ACCESS_TOKEN_TTL: z.string().default("7d"),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(30),
   COOKIE_DOMAIN: z.string().optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
