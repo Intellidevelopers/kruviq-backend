@@ -1,4 +1,8 @@
 import { Router } from "express";
+import { asyncHandler } from "../middleware/async-handler";
+import { successResponse } from "../common/http/api-response";
+import { StoreModel } from "../modules/stores/models/store.model";
+import { ProductModel } from "../modules/products/models/product.model";
 import { adminRouter } from "../modules/admin/routes/admin.routes";
 import { analyticsEventRouter } from "../modules/analytics/routes/analytic.routes";
 import { authRouter } from "../modules/auth/routes/auth.routes";
@@ -25,6 +29,59 @@ import { userRouter } from "../modules/users/routes/user.routes";
 
 export function buildRoutes() {
   const router = Router();
+  
+  // Public storefront routes (use tenant middleware OR subdomain query param)
+  router.get("/storefront/store", asyncHandler(async (req, res) => {
+    let storeId: string | undefined = req.tenant?.storeId;
+    const subdomainQuery = req.query.subdomain as string | undefined;
+
+    // If no tenant from hostname, try to get from subdomain query param
+    if (!storeId && subdomainQuery) {
+      const store = await StoreModel.findOne({
+        subdomain: subdomainQuery.toLowerCase(),
+        status: "active"
+      }).select("_id").lean();
+      if (store) {
+        storeId = String(store._id);
+      }
+    }
+
+    if (!storeId) {
+      return successResponse(res, null, "No tenant found for this host or subdomain");
+    }
+    const store = await StoreModel.findById(storeId).lean();
+    return successResponse(res, store, "Store fetched successfully");
+  }));
+  
+  router.get("/storefront/products", asyncHandler(async (req, res) => {
+    let storeId: string | undefined = req.tenant?.storeId;
+    const subdomainQuery = req.query.subdomain as string | undefined;
+
+    // If no tenant from hostname, try to get from subdomain query param
+    if (!storeId && subdomainQuery) {
+      const store = await StoreModel.findOne({
+        subdomain: subdomainQuery.toLowerCase(),
+        status: "active"
+      }).select("_id").lean();
+      if (store) {
+        storeId = String(store._id);
+      }
+    }
+
+    if (!storeId) {
+      return successResponse(res, [], "No tenant found for this host or subdomain");
+    }
+    const page = Math.max(Number(req.query.page ?? 1), 1);
+    const limit = Math.min(Math.max(Number(req.query.limit ?? 20), 1), 100);
+    const skip = (page - 1) * limit;
+    const [items, total] = await Promise.all([
+      ProductModel.find({ storeId }).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      ProductModel.countDocuments({ storeId })
+    ]);
+    return successResponse(res, items, "Products fetched successfully", 200, { page, limit, total });
+  }));
+
+  // Authenticated routes
   router.use("/auth", authRouter);
   router.use("/users", userRouter);
   router.use("/stores", storeRouter);

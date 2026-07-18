@@ -3,13 +3,16 @@ import { AppError } from "../common/errors/app-error";
 import { env, apiHosts } from "../config/env";
 import { StoreModel } from "../modules/stores/models/store.model";
 import { asyncHandler } from "./async-handler";
+import { logger } from "../utils/logger";
 
 export const tenantMiddleware = asyncHandler(async (req: Request, _res: Response, next: NextFunction) => {
   const host = req.hostname.toLowerCase();
+  logger.info(`Tenant middleware: handling host ${host}`);
   const root = env.STORE_ROOT_DOMAIN.toLowerCase();
   const isApiHost = host.startsWith("api.") || apiHosts.includes(host);
 
   if (isApiHost) {
+    logger.info(`Tenant middleware: ${host} is an API host, skipping tenant lookup`);
     return next();
   }
 

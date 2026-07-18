@@ -3,11 +3,11 @@ import { z } from "zod";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().default(5000),
-  API_BASE_URL: z.string().url().default("http://localhost:5000"),
-  CLIENT_ORIGINS: z.string().default("http://localhost:3000"),
-  API_HOSTS: z.string().default("localhost,127.0.0.1"),
-  STORE_ROOT_DOMAIN: z.string().default("kruviq.com"),
+  PORT: z.coerce.number().default(7000),
+  API_BASE_URL: z.string().url().default("http://localhost:7000"),
+  CLIENT_ORIGINS: z.string().default("http://localhost:8080,https://kruviq.vercel.app"),
+  API_HOSTS: z.string().default("localhost,127.0.0.1,kruviq.vercel.app"),
+  STORE_ROOT_DOMAIN: z.string().default("kruviq.vercel.app"),
   MONGODB_URI: z.string().min(1),
   REDIS_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(24),
