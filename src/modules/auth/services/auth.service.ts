@@ -40,18 +40,26 @@ export class AuthService {
     });
     
     // Send verification email
-    await sendEmail(
-      user.email, 
-      "Verify Your Email - Kruviq", 
-      emailTemplates.sendOtp(user.name, otp)
-    );
+    try {
+      await sendEmail(
+        user.email, 
+        "Verify Your Email - Kruviq", 
+        emailTemplates.sendOtp(user.name, otp)
+      );
+    } catch (err) {
+      console.warn("Failed to send verification email:", err);
+    }
     
     // Send account created email
-    await sendEmail(
-      user.email,
-      "Welcome to Kruviq!",
-      emailTemplates.accountCreated(user.name)
-    );
+    try {
+      await sendEmail(
+        user.email,
+        "Welcome to Kruviq!",
+        emailTemplates.accountCreated(user.name)
+      );
+    } catch (err) {
+      console.warn("Failed to send account created email:", err);
+    }
 
     return { message: "Signup successful. Please verify your email to continue." };
   }
@@ -63,17 +71,24 @@ export class AuthService {
     }
     
     // Send login notification email
-    const loginTime = new Date().toLocaleString();
-    await sendEmail(
-      user.email,
-      "New Login to Your Kruviq Account",
-      emailTemplates.loginNotification(user.name, loginTime)
-    );
+    try {
+      const loginTime = new Date().toLocaleString();
+      await sendEmail(
+        user.email,
+        "New Login to Your Kruviq Account",
+        emailTemplates.loginNotification(user.name, loginTime)
+      );
+    } catch (err) {
+      console.warn("Failed to send login notification email:", err);
+    }
     
     return this.issueTokens(String(user._id), user.role, meta);
   }
 
-  async refresh(refreshToken: string, meta: { userAgent?: string; ip?: string }) {
+  async refresh(refreshToken: string | undefined, meta: { userAgent?: string; ip?: string }) {
+    if (!refreshToken) {
+      throw new AppError(401, "UNAUTHORIZED", "Refresh token is required");
+    }
     const payload = verifyRefreshToken(refreshToken);
     const user = await UserModel.findById(payload.sub);
     if (!user) {
@@ -143,11 +158,15 @@ export class AuthService {
     });
     
     // Send resend verification email
-    await sendEmail(
-      user.email, 
-      "Verify Your Email - Kruviq", 
-      emailTemplates.sendOtp(user.name, otp)
-    );
+    try {
+      await sendEmail(
+        user.email, 
+        "Verify Your Email - Kruviq", 
+        emailTemplates.sendOtp(user.name, otp)
+      );
+    } catch (err) {
+      console.warn("Failed to send resend verification email:", err);
+    }
 
     return { message: "OTP resent successfully" };
   }
@@ -222,7 +241,6 @@ export class AuthService {
       }
     );
 
-    // Only include domain in cookie options if env.COOKIE_DOMAIN is defined
     const cookieOptions: any = {
       httpOnly: true,
       secure: isProduction,
@@ -230,8 +248,17 @@ export class AuthService {
       expires: expiresAt
     };
     
-    if (env.COOKIE_DOMAIN) {
-      cookieOptions.domain = env.COOKIE_DOMAIN;
+    // Only include domain if:
+    // 1. env.COOKIE_DOMAIN is defined
+    // 2. It's a single, valid domain string (no commas, no whitespace)
+    // 3. It's not "localhost" (in production)
+    const validCookieDomain = env.COOKIE_DOMAIN?.trim();
+    if (
+      validCookieDomain && 
+      !validCookieDomain.includes(",") && // No comma-separated lists!
+      !(isProduction && validCookieDomain === "localhost")
+    ) {
+      cookieOptions.domain = validCookieDomain;
     }
 
     return {
