@@ -6,6 +6,7 @@ export interface UserDocument {
   name: string;
   email: string;
   phone?: string;
+  avatar?: string;
   passwordHash: string;
   role: string;
   emailVerifiedAt?: Date;
@@ -30,6 +31,7 @@ const userSchema = new Schema<UserDocument>(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
     phone: { type: String, trim: true },
+    avatar: String,
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: Object.values(Roles), default: Roles.BUSINESS_OWNER, index: true },
     emailVerifiedAt: Date,

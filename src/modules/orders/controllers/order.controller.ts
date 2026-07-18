@@ -6,7 +6,8 @@ const orders = new OrderService();
 
 export class OrderController {
   create = async (req: Request, res: Response) => {
-    const order = await orders.create(req.actor!.id, req.body);
+    const actorId = req.actor?.id ?? null;
+    const order = await orders.create(actorId, req.body);
     return successResponse(res, order, "Order created", 201);
   };
 }

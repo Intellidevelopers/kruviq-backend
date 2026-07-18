@@ -3,6 +3,9 @@ import { asyncHandler } from "../middleware/async-handler";
 import { successResponse } from "../common/http/api-response";
 import { StoreModel } from "../modules/stores/models/store.model";
 import { ProductModel } from "../modules/products/models/product.model";
+import { OrderController } from "../modules/orders/controllers/order.controller";
+import { validate } from "../middleware/validate.middleware";
+import { createOrderSchema } from "../modules/orders/validators/order.validators";
 import { adminRouter } from "../modules/admin/routes/admin.routes";
 import { analyticsEventRouter } from "../modules/analytics/routes/analytic.routes";
 import { authRouter } from "../modules/auth/routes/auth.routes";
@@ -27,6 +30,8 @@ import { themeRouter } from "../modules/themes/routes/theme.routes";
 import { uploadsRouter } from "../modules/uploads/routes/uploads.routes";
 import { userRouter } from "../modules/users/routes/user.routes";
 import { AppError } from "../common/errors/app-error";
+
+const orderController = new OrderController();
 
 export function buildRoutes() {
   const router = Router();
@@ -83,6 +88,39 @@ export function buildRoutes() {
       ProductModel.countDocuments({ storeId })
     ]);
     return successResponse(res, items, "Products fetched successfully", 200, { page, limit, total });
+  }));
+
+  router.post("/storefront/orders", validate(createOrderSchema), asyncHandler(async (req, res) => {
+    let storeId: string | undefined = req.tenant?.storeId;
+    const subdomainQuery = req.query.subdomain as string | undefined;
+
+    // If no tenant from hostname, try to get from subdomain query param or request body
+    if (!storeId && subdomainQuery) {
+      const store = await StoreModel.findOne({
+        subdomain: subdomainQuery.toLowerCase(),
+        status: "active"
+      }).select("_id").lean();
+      if (store) {
+        storeId = String(store._id);
+      }
+    }
+
+    if (!storeId && req.body.storeId) {
+      const store = await StoreModel.findOne({
+        _id: req.body.storeId,
+        status: "active"
+      }).select("_id").lean();
+      if (store) {
+        storeId = String(store._id);
+      }
+    }
+
+    if (!storeId) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+
+    req.body.storeId = storeId;
+    return orderController.create(req, res);
   }));
 
   // Authenticated routes

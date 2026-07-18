@@ -14,7 +14,7 @@ export class UserService {
     return user;
   }
 
-  async updateProfile(userId: string, input: { name?: string; phone?: string }) {
+  async updateProfile(userId: string, input: { name?: string; phone?: string; avatar?: string }) {
     const user = await this.users.updateOne({ _id: userId }, input);
     if (!user) {
       throw new AppError(404, "USER_NOT_FOUND", "User not found");
