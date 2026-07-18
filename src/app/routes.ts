@@ -26,6 +26,7 @@ import { subscriptionRouter } from "../modules/subscriptions/routes/subscription
 import { themeRouter } from "../modules/themes/routes/theme.routes";
 import { uploadsRouter } from "../modules/uploads/routes/uploads.routes";
 import { userRouter } from "../modules/users/routes/user.routes";
+import { AppError } from "../common/errors/app-error";
 
 export function buildRoutes() {
   const router = Router();
@@ -47,9 +48,12 @@ export function buildRoutes() {
     }
 
     if (!storeId) {
-      return successResponse(res, null, "No tenant found for this host or subdomain");
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
     }
     const store = await StoreModel.findById(storeId).lean();
+    if (!store) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
     return successResponse(res, store, "Store fetched successfully");
   }));
   
@@ -69,7 +73,7 @@ export function buildRoutes() {
     }
 
     if (!storeId) {
-      return successResponse(res, [], "No tenant found for this host or subdomain");
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
     }
     const page = Math.max(Number(req.query.page ?? 1), 1);
     const limit = Math.min(Math.max(Number(req.query.limit ?? 20), 1), 100);
