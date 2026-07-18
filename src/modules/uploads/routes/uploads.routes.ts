@@ -1,7 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
-import { Permissions } from "../../../constants/roles";
-import { authenticate, authorize } from "../../../middleware/auth.middleware";
+import { authenticate } from "../../../middleware/auth.middleware";
 import { asyncHandler } from "../../../middleware/async-handler";
 import { UploadsModuleController } from "../controllers/uploads.controller";
 
@@ -15,5 +14,5 @@ const upload = multer({
   }
 });
 
-uploadsRouter.use(authenticate, authorize(Permissions.MANAGE_STORE));
+uploadsRouter.use(authenticate);
 uploadsRouter.post("/image", upload.single("file"), asyncHandler(controller.upload));
