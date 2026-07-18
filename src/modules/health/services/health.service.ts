@@ -10,8 +10,4 @@ export class HealthService {
   database() {
     return this.health.database();
   }
-
-  redis() {
-    return this.health.redis();
-  }
 }

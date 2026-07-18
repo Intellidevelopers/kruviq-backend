@@ -11,6 +11,4 @@ export class HealthController {
     const result = health.database();
     return successResponse(res, result, result.healthy ? "Database healthy" : "Database unavailable", result.healthy ? 200 : 503);
   };
-
-  redis = async (_req: Request, res: Response) => successResponse(res, await health.redis(), "Redis healthy");
 }

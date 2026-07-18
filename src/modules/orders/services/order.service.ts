@@ -2,16 +2,22 @@ import { AppError } from "../../../common/errors/app-error";
 import { StoreModel } from "../../stores/models/store.model";
 import { OrderModel } from "../models/order.model";
 import { CustomerModel } from "../../customers/models/customer.model";
+import { UserModel } from "../../users/models/user.model";
+import { sendEmail } from "../../../services/email.service";
+import { emailTemplates } from "../../../services/email-templates";
 
 export class OrderService {
   async create(ownerId: string | null, input: Record<string, unknown>) {
+    const store = await StoreModel.findById(input.storeId).lean();
+    if (!store) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
     if (ownerId) {
-      const store = await StoreModel.exists({ _id: input.storeId, ownerId });
-      if (!store) {
+      if (String(store.ownerId) !== ownerId) {
         throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
       }
     }
-    const items = input.items as Array<{ quantity: number; unitPrice: number }>;
+    const items = input.items as Array<{ name: string; quantity: number; unitPrice: number }>;
     const total = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
     
     // Create or update customer
@@ -47,6 +53,31 @@ export class OrderService {
       total, 
       customerId: customer._id 
     });
+    
+    // Send order confirmation email to customer
+    await sendEmail(
+      customerInput.email,
+      "Order Confirmation - Kruviq",
+      emailTemplates.orderConfirmation(customerInput.name, String(order._id), total, items)
+    );
+    
+    // Send new order notification to store owner
+    const storeOwner = await UserModel.findById(store.ownerId).lean();
+    if (storeOwner) {
+      await sendEmail(
+        storeOwner.email,
+        "New Order Received! - Kruviq",
+        emailTemplates.newOrderNotification(
+          storeOwner.name,
+          store.name,
+          String(order._id),
+          customerInput.name,
+          customerInput.email,
+          total,
+          items
+        )
+      );
+    }
     
     await StoreModel.updateOne({ _id: input.storeId }, { $inc: { "usage.orders": 1 } });
     return order;

@@ -10,10 +10,8 @@ function meta(req: Request) {
 
 export class AuthController {
   signup = async (req: Request, res: Response) => {
-    const result = await authService.signup(req.body, meta(req));
-    res.cookie("refreshToken", result.refreshToken, result.cookieOptions);
-    res.cookie("accessToken", result.accessToken, { ...result.cookieOptions, expires: undefined });
-    return successResponse(res, { accessToken: result.accessToken }, "Signup successful", 201);
+    const result = await authService.signup(req.body);
+    return successResponse(res, null, result.message, 201);
   };
 
   login = async (req: Request, res: Response) => {
@@ -40,8 +38,10 @@ export class AuthController {
   };
 
   verifyEmail = async (req: Request, res: Response) => {
-    const result = await authService.verifyEmail(req.body);
-    return successResponse(res, null, result.message);
+    const result = await authService.verifyEmail(req.body, meta(req));
+    res.cookie("refreshToken", result.refreshToken, result.cookieOptions);
+    res.cookie("accessToken", result.accessToken, { ...result.cookieOptions, expires: undefined });
+    return successResponse(res, { accessToken: result.accessToken }, "Email verified successfully");
   };
 
   resendOtp = async (req: Request, res: Response) => {

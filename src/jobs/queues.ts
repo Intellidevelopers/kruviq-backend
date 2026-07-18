@@ -1,23 +1,21 @@
-import { Queue, Worker } from "bullmq";
-import { redis } from "../database/redis";
 import { logger } from "../utils/logger";
 
-export const emailQueue = new Queue("emails", { connection: redis });
-export const analyticsQueue = new Queue("analytics", { connection: redis });
-export const notificationQueue = new Queue("notifications", { connection: redis });
-export const reportQueue = new Queue("reports", { connection: redis });
+// Simple no-op queue interface to replace BullMQ
+class NoopQueue {
+  constructor(public name: string) {}
+
+  async add(name: string, data: any) {
+    logger.info(`Queue '${this.name}' received job '${name}'`, { data });
+    // Just log for now, no processing
+    return { id: Date.now().toString() };
+  }
+}
+
+export const emailQueue = new NoopQueue("emails");
+export const analyticsQueue = new NoopQueue("analytics");
+export const notificationQueue = new NoopQueue("notifications");
+export const reportQueue = new NoopQueue("reports");
 
 export function registerWorkers() {
-  new Worker("emails", async (job) => {
-    logger.info("Processing email job", { jobId: job.id, name: job.name });
-  }, { connection: redis });
-  new Worker("analytics", async (job) => {
-    logger.info("Processing analytics job", { jobId: job.id, name: job.name });
-  }, { connection: redis });
-  new Worker("notifications", async (job) => {
-    logger.info("Processing notification job", { jobId: job.id, name: job.name });
-  }, { connection: redis });
-  new Worker("reports", async (job) => {
-    logger.info("Processing report job", { jobId: job.id, name: job.name });
-  }, { connection: redis });
+  logger.info("Workers registered (noop)");
 }

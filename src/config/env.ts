@@ -9,7 +9,6 @@ const envSchema = z.object({
   API_HOSTS: z.string().default("localhost,127.0.0.1,kruviq.vercel.app"),
   STORE_ROOT_DOMAIN: z.string().default("kruviq.vercel.app"),
   MONGODB_URI: z.string().min(1),
-  REDIS_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(24),
   JWT_REFRESH_SECRET: z.string().min(24),
   ACCESS_TOKEN_TTL: z.string().default("15m"),

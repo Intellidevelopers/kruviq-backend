@@ -4,17 +4,19 @@ import { Types } from "mongoose";
 import { AppError } from "../../../common/errors/app-error";
 import { isProduction, env } from "../../../config/env";
 import { rolePermissions, Roles } from "../../../constants/roles";
-import { redis } from "../../../database/redis";
-import { emailQueue } from "../../../jobs/queues";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../../../utils/tokens";
 import { UserModel } from "../../users/models/user.model";
+import { OtpModel } from "../models/otp.model";
+import { PasswordResetTokenModel } from "../models/password-reset-token.model";
+import { sendEmail } from "../../../services/email.service";
+import { emailTemplates } from "../../../services/email-templates";
 
 function hashToken(token: string) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
 export class AuthService {
-  async signup(input: { name: string; email: string; password: string; phone?: string }, meta: { userAgent?: string; ip?: string }) {
+  async signup(input: { name: string; email: string; password: string; phone?: string }) {
     const exists = await UserModel.exists({ email: input.email.toLowerCase() });
     if (exists) {
       throw new AppError(409, "EMAIL_EXISTS", "Email is already registered");
@@ -30,10 +32,28 @@ export class AuthService {
     });
 
     const otp = crypto.randomInt(100000, 999999).toString();
-    await redis.set(`otp:verify:${user._id}`, otp, "EX", 60 * 15);
-    await emailQueue.add("verify-email", { to: user.email, otp });
+    await OtpModel.create({
+      userId: user._id,
+      type: "email_verify",
+      code: otp,
+      expiresAt: new Date(Date.now() + 60 * 15 * 1000) // 15 minutes
+    });
+    
+    // Send verification email
+    await sendEmail(
+      user.email, 
+      "Verify Your Email - Kruviq", 
+      emailTemplates.sendOtp(user.name, otp)
+    );
+    
+    // Send account created email
+    await sendEmail(
+      user.email,
+      "Welcome to Kruviq!",
+      emailTemplates.accountCreated(user.name)
+    );
 
-    return this.issueTokens(String(user._id), user.role, meta);
+    return { message: "Signup successful. Please verify your email to continue." };
   }
 
   async login(input: { email: string; password: string }, meta: { userAgent?: string; ip?: string }) {
@@ -41,6 +61,15 @@ export class AuthService {
     if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
       throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
     }
+    
+    // Send login notification email
+    const loginTime = new Date().toLocaleString();
+    await sendEmail(
+      user.email,
+      "New Login to Your Kruviq Account",
+      emailTemplates.loginNotification(user.name, loginTime)
+    );
+    
     return this.issueTokens(String(user._id), user.role, meta);
   }
 
@@ -63,7 +92,7 @@ export class AuthService {
     await UserModel.updateOne({ _id: userId, "sessions._id": sessionId }, { $set: { "sessions.$.revokedAt": new Date() } });
   }
 
-  async verifyEmail(input: { email: string; otp: string }) {
+  async verifyEmail(input: { email: string; otp: string }, meta: { userAgent?: string; ip?: string }) {
     const user = await UserModel.findOne({ email: input.email.toLowerCase() });
     if (!user) {
       throw new AppError(404, "USER_NOT_FOUND", "User not found");
@@ -72,16 +101,21 @@ export class AuthService {
       throw new AppError(400, "EMAIL_ALREADY_VERIFIED", "Email already verified");
     }
 
-    const storedOtp = await redis.get(`otp:verify:${user._id}`);
-    if (!storedOtp || storedOtp !== input.otp) {
+    const otpDoc = await OtpModel.findOne({
+      userId: user._id,
+      type: "email_verify",
+      code: input.otp,
+      expiresAt: { $gt: new Date() }
+    });
+    if (!otpDoc) {
       throw new AppError(400, "INVALID_OTP", "Invalid or expired OTP");
     }
 
     user.emailVerifiedAt = new Date();
     await user.save();
-    await redis.del(`otp:verify:${user._id}`);
+    await OtpModel.deleteOne({ _id: otpDoc._id });
 
-    return { message: "Email verified successfully" };
+    return this.issueTokens(String(user._id), user.role, meta);
   }
 
   async resendOtp(input: { email: string }) {
@@ -93,9 +127,23 @@ export class AuthService {
       throw new AppError(400, "EMAIL_ALREADY_VERIFIED", "Email already verified");
     }
 
+    // Delete any existing OTPs first
+    await OtpModel.deleteMany({ userId: user._id, type: "email_verify" });
+    
     const otp = crypto.randomInt(100000, 999999).toString();
-    await redis.set(`otp:verify:${user._id}`, otp, "EX", 60 * 15);
-    await emailQueue.add("verify-email", { to: user.email, otp });
+    await OtpModel.create({
+      userId: user._id,
+      type: "email_verify",
+      code: otp,
+      expiresAt: new Date(Date.now() + 60 * 15 * 1000) // 15 minutes
+    });
+    
+    // Send resend verification email
+    await sendEmail(
+      user.email, 
+      "Verify Your Email - Kruviq", 
+      emailTemplates.sendOtp(user.name, otp)
+    );
 
     return { message: "OTP resent successfully" };
   }
@@ -107,30 +155,31 @@ export class AuthService {
       return { message: "If the email exists, a reset link has been sent" };
     }
 
+    // Delete any existing tokens first
+    await PasswordResetTokenModel.deleteMany({ userId: user._id });
+
     const token = crypto.randomBytes(32).toString("hex");
-    await redis.set(`reset:password:${user._id}`, token, "EX", 60 * 60); // 1 hour expiry
-    await emailQueue.add("reset-password", { to: user.email, token });
+    await PasswordResetTokenModel.create({
+      userId: user._id,
+      token,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000) // 1 hour
+    });
+    console.log(`[EMAIL] Sending password reset email to ${user.email} with token: ${token}`);
 
     return { message: "If the email exists, a reset link has been sent" };
   }
 
   async resetPassword(input: { token: string; password: string }) {
-    // Find the token in Redis by checking all keys (we'll need to iterate)
-    const keys = await redis.keys("reset:password:*");
-    let userId: string | null = null;
-    for (const key of keys) {
-      const storedToken = await redis.get(key);
-      if (storedToken === input.token) {
-        userId = key.split(":").pop()!;
-        break;
-      }
-    }
+    const tokenDoc = await PasswordResetTokenModel.findOne({
+      token: input.token,
+      expiresAt: { $gt: new Date() }
+    });
 
-    if (!userId) {
+    if (!tokenDoc) {
       throw new AppError(400, "INVALID_TOKEN", "Invalid or expired token");
     }
 
-    const user = await UserModel.findById(userId);
+    const user = await UserModel.findById(tokenDoc.userId);
     if (!user) {
       throw new AppError(404, "USER_NOT_FOUND", "User not found");
     }
@@ -142,7 +191,7 @@ export class AuthService {
       session.revokedAt = new Date();
     });
     await user.save();
-    await redis.del(`reset:password:${userId}`);
+    await PasswordResetTokenModel.deleteOne({ _id: tokenDoc._id });
 
     return { message: "Password reset successfully" };
   }

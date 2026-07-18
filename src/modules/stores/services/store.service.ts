@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import { AppError } from "../../../common/errors/app-error";
 import { StoreModel } from "../models/store.model";
+import { UserModel } from "../../users/models/user.model";
+import { sendEmail } from "../../../services/email.service";
+import { emailTemplates } from "../../../services/email-templates";
 
 // Helper function to generate a slug from a string
 function generateSlug(text: string): string {
@@ -69,6 +72,16 @@ export class StoreService {
 
     if (!store) {
       throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+
+    // Send store created email
+    const user = await UserModel.findById(ownerId);
+    if (user) {
+      await sendEmail(
+        user.email,
+        "Your Store Has Been Created! - Kruviq",
+        emailTemplates.storeCreated(user.name, store.name)
+      );
     }
 
     return store;
