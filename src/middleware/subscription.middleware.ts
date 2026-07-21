@@ -9,6 +9,8 @@ const productLimits: Record<string, number> = {
   premium: Number.MAX_SAFE_INTEGER
 };
 
+const premiumPlans = new Set(["starter", "business", "premium"]);
+
 export function enforceProductLimit() {
   return async (req: Request, _res: Response, next: NextFunction) => {
     let storeId = req.actor?.storeId ?? req.tenant?.storeId ?? req.body?.storeId;
@@ -37,6 +39,29 @@ export function enforceProductLimit() {
     const limit = productLimits[store.subscription?.plan ?? "free"] ?? productLimits.free;
     if ((store.usage?.products ?? 0) >= limit) {
       throw new AppError(402, "PLAN_LIMIT_REACHED", "Product limit reached for the current plan");
+    }
+    next();
+  };
+}
+
+export function enforcePremiumPlan(featureName: string = "this feature") {
+  return async (req: Request, _res: Response, next: NextFunction) => {
+    let storeId = req.actor?.storeId ?? req.tenant?.storeId ?? req.body?.storeId ?? req.params?.id;
+    
+    if (!storeId) {
+      throw new AppError(400, "STORE_CONTEXT_REQUIRED", "Store context is required");
+    }
+    const store = await StoreModel.findById(storeId).select("subscription ownerId").lean();
+    if (!store) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+    // Verify the actor owns this store
+    if (req.actor?.id && String(store.ownerId) !== String(req.actor.id)) {
+      throw new AppError(403, "FORBIDDEN", "You do not have permission to access this store");
+    }
+    const plan = store.subscription?.plan ?? "free";
+    if (!premiumPlans.has(plan)) {
+      throw new AppError(402, "UPGRADE_REQUIRED", `A paid plan is required to use ${featureName}`);
     }
     next();
   };

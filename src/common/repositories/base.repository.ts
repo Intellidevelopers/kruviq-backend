@@ -31,8 +31,24 @@ export class BaseRepository<T> {
     return this.model.findById(id);
   }
 
-  async findOne(filter: FilterQuery<T>) {
-    return this.model.findOne(filter);
+  async findOne(filter: FilterQuery<T>, options: { lean?: boolean } = {}) {
+    let query = this.model.findOne(filter);
+    if (options.lean) {
+      query = query.lean();
+    }
+    return query;
+  }
+
+  async findOneAndUpdate(
+    filter: FilterQuery<T>,
+    update: UpdateQuery<T>,
+    options: { new?: boolean; upsert?: boolean; runValidators?: boolean } = {}
+  ) {
+    return this.model.findOneAndUpdate(filter, update, {
+      new: true,
+      runValidators: true,
+      ...options
+    });
   }
 
   async updateOne(filter: FilterQuery<T>, update: UpdateQuery<T>) {

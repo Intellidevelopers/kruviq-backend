@@ -6,6 +6,14 @@ export interface OrderDocument {
   customerId?: Types.ObjectId;
   status: "pending" | "processing" | "completed" | "cancelled";
   items: Array<{ productId: Types.ObjectId; name: string; quantity: number; unitPrice: number }>;
+  subtotal: number;
+  discount?: {
+    discountId: Types.ObjectId;
+    code: string;
+    kind: "percentage" | "fixed";
+    value: number;
+    amount: number;
+  };
   total: number;
   customer: { name: string; email: string; phone: string; address: string };
   createdAt: Date;
@@ -25,6 +33,14 @@ const orderSchema = new Schema<OrderDocument>(
         unitPrice: { type: Number, required: true, min: 0 }
       }
     ],
+    subtotal: { type: Number, required: true, min: 0 },
+    discount: {
+      discountId: { type: Schema.Types.ObjectId, ref: "Discount" },
+      code: { type: String },
+      kind: { type: String, enum: ["percentage", "fixed"] },
+      value: { type: Number, min: 0 },
+      amount: { type: Number, min: 0 }
+    },
     total: { type: Number, required: true, min: 0 },
     customer: {
       name: { type: String, required: true },

@@ -34,4 +34,9 @@ export class StoreController {
     const store = await stores.dashboardGate(req.actor!.id, req.params.id);
     return successResponse(res, store, "Dashboard access granted");
   };
+
+  delete = async (req: Request, res: Response) => {
+    const result = await stores.delete(req.actor!.id, req.params.id);
+    return successResponse(res, result, "Store deleted successfully");
+  };
 }

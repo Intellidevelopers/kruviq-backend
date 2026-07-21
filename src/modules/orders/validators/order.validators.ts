@@ -4,6 +4,7 @@ export const createOrderSchema = z.object({
   body: z.object({
     storeId: z.string().optional(),
     customerId: z.string().optional(),
+    discountCode: z.string().optional(),
     status: z.enum(["pending", "processing", "completed", "cancelled"]).default("pending"),
     items: z.array(
       z.object({

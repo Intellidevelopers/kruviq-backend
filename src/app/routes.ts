@@ -6,6 +6,7 @@ import { ProductModel } from "../modules/products/models/product.model";
 import { OrderController } from "../modules/orders/controllers/order.controller";
 import { validate } from "../middleware/validate.middleware";
 import { createOrderSchema } from "../modules/orders/validators/order.validators";
+import { DiscountService } from "../modules/discounts/services/discount.service";
 import { adminRouter } from "../modules/admin/routes/admin.routes";
 import { analyticsEventRouter } from "../modules/analytics/routes/analytic.routes";
 import { authRouter } from "../modules/auth/routes/auth.routes";
@@ -32,6 +33,7 @@ import { userRouter } from "../modules/users/routes/user.routes";
 import { AppError } from "../common/errors/app-error";
 
 const orderController = new OrderController();
+const discountService = new DiscountService();
 
 export function buildRoutes() {
   const router = Router();
@@ -60,6 +62,54 @@ export function buildRoutes() {
       throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
     }
     return successResponse(res, store, "Store fetched successfully");
+  }));
+
+  // Validate discount code
+  router.post("/storefront/discounts/validate", asyncHandler(async (req, res) => {
+    let storeId: string | undefined = req.tenant?.storeId;
+    const subdomainQuery = req.query.subdomain as string | undefined;
+
+    // If no tenant from hostname, try to get from subdomain query param or request body
+    if (!storeId && subdomainQuery) {
+      const store = await StoreModel.findOne({
+        subdomain: subdomainQuery.toLowerCase(),
+        status: "active"
+      }).select("_id").lean();
+      if (store) {
+        storeId = String(store._id);
+      }
+    }
+
+    if (!storeId && req.body.storeId) {
+      const store = await StoreModel.findOne({
+        _id: req.body.storeId,
+        status: "active"
+      }).select("_id").lean();
+      if (store) {
+        storeId = String(store._id);
+      }
+    }
+
+    if (!storeId) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+
+    const { code, subtotal } = req.body;
+    if (!code || typeof subtotal !== "number" || subtotal < 0) {
+      throw new AppError(400, "INVALID_INPUT", "Code and subtotal are required");
+    }
+
+    const result = await discountService.validateAndCalculate(storeId, code, subtotal);
+    return successResponse(res, {
+      valid: true,
+      discount: {
+        code: result.discount.code,
+        kind: result.discount.kind,
+        value: result.discount.value,
+        amount: result.amount,
+        total: result.total
+      }
+    }, "Discount validated successfully");
   }));
   
   router.get("/storefront/products", asyncHandler(async (req, res) => {

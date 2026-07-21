@@ -4,6 +4,9 @@ import { StoreModel } from "../models/store.model";
 import { UserModel } from "../../users/models/user.model";
 import { sendEmail } from "../../../services/email.service";
 import { emailTemplates } from "../../../services/email-templates";
+import { ProductModel } from "../../products/models/product.model";
+import { OrderModel } from "../../orders/models/order.model";
+import { SubscriptionModel } from "../../subscriptions/models/subscription.model";
 
 // Helper function to generate a slug from a string
 function generateSlug(text: string): string {
@@ -44,15 +47,24 @@ export class StoreService {
   async create(ownerId: string, input: Record<string, unknown>) {
     // Generate temporary unique subdomain
     const tempSubdomain = await findUniqueSubdomain(`temp-${Date.now()}`);
-    return StoreModel.create({
+    const freeTrialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000); // 14 days from now
+    const store = await StoreModel.create({
       ...input,
       subdomain: tempSubdomain,
       ownerId,
       status: "draft",
       onboarding: { storeCreated: true, domainSetupCompleted: false, firstProductCreated: false },
-      subscription: { plan: "free" },
+      subscription: { plan: "free", renewsAt: freeTrialEndsAt },
       usage: { products: 0, orders: 0 }
     });
+    // Create subscription document
+    await SubscriptionModel.create({
+      storeId: store._id,
+      plan: "free",
+      status: "active",
+      renewsAt: freeTrialEndsAt
+    });
+    return store;
   }
 
   async setupDomain(ownerId: string, storeId: string, subdomain: string) {
@@ -117,5 +129,21 @@ export class StoreService {
       throw new AppError(403, "ONBOARDING_INCOMPLETE", "Complete store setup, domain setup, and create a first product before dashboard access");
     }
     return store;
+  }
+
+  async delete(ownerId: string, storeId: string) {
+    // Verify store exists and belongs to user
+    const store = await StoreModel.findOne({ _id: storeId, ownerId });
+    if (!store) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+
+    // Delete all related data for the store
+    await ProductModel.deleteMany({ storeId });
+    await OrderModel.deleteMany({ storeId });
+    await SubscriptionModel.deleteMany({ storeId });
+    await StoreModel.deleteOne({ _id: storeId, ownerId });
+
+    return { message: "Store deleted successfully" };
   }
 }

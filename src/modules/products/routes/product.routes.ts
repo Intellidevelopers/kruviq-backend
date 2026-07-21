@@ -10,6 +10,7 @@ import { ProductModel } from "../models/product.model";
 import { ProductController } from "../controllers/product.controller";
 import { ProductService } from "../services/product.service";
 import { createProductSchema, updateProductSchema } from "../validators/product.validators";
+import { StoreModel } from "../../stores/models/store.model";
 
 const controller = new ProductController();
 const productService = new ProductService();
@@ -62,7 +63,17 @@ productRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
     const storeIds = req.actor?.storeId ? [req.actor.storeId] : await productService.ownerStoreIds(req.actor!.id);
-    await ProductModel.deleteOne({ _id: req.params.id, storeId: { $in: storeIds } });
+    // Find product first to get storeId
+    const product = await ProductModel.findOne({ _id: req.params.id, storeId: { $in: storeIds } });
+    if (!product) {
+      return successResponse(res, null, "Deleted successfully");
+    }
+    await ProductModel.deleteOne({ _id: product._id });
+    // Decrement product count
+    await StoreModel.updateOne(
+      { _id: product.storeId },
+      { $inc: { "usage.products": -1 } }
+    );
     return successResponse(res, null, "Deleted successfully");
   })
 );

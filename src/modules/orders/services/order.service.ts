@@ -5,8 +5,11 @@ import { CustomerModel } from "../../customers/models/customer.model";
 import { UserModel } from "../../users/models/user.model";
 import { sendEmail } from "../../../services/email.service";
 import { emailTemplates } from "../../../services/email-templates";
+import { DiscountService } from "../../discounts/services/discount.service";
 
 export class OrderService {
+  private readonly discountService = new DiscountService();
+
   async create(ownerId: string | null, input: Record<string, unknown>) {
     const store = await StoreModel.findById(input.storeId).lean();
     if (!store) {
@@ -18,7 +21,27 @@ export class OrderService {
       }
     }
     const items = input.items as Array<{ name: string; quantity: number; unitPrice: number }>;
-    const total = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    
+    let total = subtotal;
+    let discount: any = undefined;
+    
+    // Apply discount if code is provided
+    if (input.discountCode) {
+      const result = await this.discountService.validateAndCalculate(
+        input.storeId as string,
+        input.discountCode as string,
+        subtotal
+      );
+      total = result.total;
+      discount = {
+        discountId: result.discount._id,
+        code: result.discount.code,
+        kind: result.discount.kind,
+        value: result.discount.value,
+        amount: result.amount
+      };
+    }
     
     // Create or update customer
     const customerInput = input.customer as { name: string; email: string; phone: string; address: string };
@@ -50,6 +73,8 @@ export class OrderService {
     
     const order = await OrderModel.create({ 
       ...input, 
+      subtotal,
+      discount,
       total, 
       customerId: customer._id 
     });
