@@ -32,11 +32,10 @@ export class BaseRepository<T> {
   }
 
   async findOne(filter: FilterQuery<T>, options: { lean?: boolean } = {}) {
-    let query = this.model.findOne(filter);
     if (options.lean) {
-      query = query.lean();
+      return this.model.findOne(filter).lean();
     }
-    return query;
+    return this.model.findOne(filter);
   }
 
   async findOneAndUpdate(
