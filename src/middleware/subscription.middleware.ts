@@ -6,10 +6,12 @@ const productLimits: Record<string, number> = {
   free: 20,
   starter: 100,
   business: Number.MAX_SAFE_INTEGER,
-  premium: Number.MAX_SAFE_INTEGER
+  premium: Number.MAX_SAFE_INTEGER,
+  growth: Number.MAX_SAFE_INTEGER,
+  scale: Number.MAX_SAFE_INTEGER
 };
 
-const premiumPlans = new Set(["starter", "business", "premium"]);
+const premiumPlans = new Set(["starter", "business", "premium", "growth", "scale"]);
 
 export function enforceProductLimit() {
   return async (req: Request, _res: Response, next: NextFunction) => {

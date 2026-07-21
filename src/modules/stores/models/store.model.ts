@@ -24,7 +24,7 @@ export interface StoreDocument {
   status: "draft" | "active" | "suspended";
   onboarding: { storeCreated: boolean; domainSetupCompleted: boolean; firstProductCreated: boolean };
   domains: Array<{ hostname: string; verified: boolean; sslStatus: "pending" | "active" | "failed"; dnsVerificationToken: string }>;
-  subscription: { plan: "free" | "starter" | "business" | "premium"; renewsAt?: Date };
+  subscription: { plan: "free" | "starter" | "business" | "premium" | "growth" | "scale"; renewsAt?: Date };
   usage: { products: number; orders: number };
   createdAt: Date;
   updatedAt: Date;
@@ -66,7 +66,7 @@ const storeSchema = new Schema<StoreDocument>(
       }
     ],
     subscription: {
-      plan: { type: String, enum: ["free", "starter", "business", "premium"], default: "free" },
+      plan: { type: String, enum: ["free", "starter", "business", "premium", "growth", "scale"], default: "free" },
       renewsAt: Date
     },
     usage: {
