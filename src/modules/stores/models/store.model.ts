@@ -26,6 +26,14 @@ export interface StoreDocument {
   domains: Array<{ hostname: string; verified: boolean; sslStatus: "pending" | "active" | "failed"; dnsVerificationToken: string }>;
   subscription: { plan: "free" | "starter" | "business" | "premium" | "growth" | "scale"; renewsAt?: Date };
   usage: { products: number; orders: number };
+  businessState?: string;
+  codEnabled: boolean;
+  paymentInfo?: {
+    bankName?: string;
+    accountName?: string;
+    accountNumber?: string;
+    note?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -72,6 +80,14 @@ const storeSchema = new Schema<StoreDocument>(
     usage: {
       products: { type: Number, default: 0 },
       orders: { type: Number, default: 0 }
+    },
+    businessState: String,
+    codEnabled: { type: Boolean, default: false },
+    paymentInfo: {
+      bankName: String,
+      accountName: String,
+      accountNumber: String,
+      note: String
     }
   },
   { timestamps: true }

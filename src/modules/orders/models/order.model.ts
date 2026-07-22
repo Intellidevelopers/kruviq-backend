@@ -5,6 +5,8 @@ export interface OrderDocument {
   storeId: Types.ObjectId;
   customerId?: Types.ObjectId;
   status: "pending" | "processing" | "completed" | "cancelled";
+  paymentMethod?: "bank_transfer" | "cash_on_delivery";
+  paymentStatus?: "pending" | "paid" | "failed";
   items: Array<{ productId: Types.ObjectId; name: string; quantity: number; unitPrice: number }>;
   subtotal: number;
   discount?: {
@@ -15,7 +17,7 @@ export interface OrderDocument {
     amount: number;
   };
   total: number;
-  customer: { name: string; email: string; phone: string; address: string };
+  customer: { name: string; email: string; phone: string; address: string; state?: string };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +27,8 @@ const orderSchema = new Schema<OrderDocument>(
     storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", index: true },
     status: { type: String, enum: ["pending", "processing", "completed", "cancelled"], default: "pending", index: true },
+    paymentMethod: { type: String, enum: ["bank_transfer", "cash_on_delivery"] },
+    paymentStatus: { type: String, enum: ["pending", "paid", "failed"], default: "pending" },
     items: [
       {
         productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
@@ -46,7 +50,8 @@ const orderSchema = new Schema<OrderDocument>(
       name: { type: String, required: true },
       email: { type: String, required: true, lowercase: true },
       phone: { type: String, required: true },
-      address: { type: String, required: true }
+      address: { type: String, required: true },
+      state: String
     }
   },
   { timestamps: true }
