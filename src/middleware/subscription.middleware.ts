@@ -48,12 +48,25 @@ export function enforceProductLimit() {
 
 export function enforcePremiumPlan(featureName: string = "this feature") {
   return async (req: Request, _res: Response, next: NextFunction) => {
-    let storeId = req.actor?.storeId ?? req.tenant?.storeId ?? req.body?.storeId ?? req.params?.id;
+    console.log('enforcePremiumPlan: req.actor: ', req.actor);
+    let storeId: string | undefined = req.actor?.storeId ?? req.tenant?.storeId ?? req.body?.storeId;
+    console.log('enforcePremiumPlan: initial storeId: ', storeId);
+    
+    // If no storeId found yet, fetch the user's first store
+    if (!storeId && req.actor?.id) {
+      console.log('enforcePremiumPlan: fetching store for owner: ', req.actor.id);
+      const store = await StoreModel.findOne({ ownerId: req.actor.id }).sort({ createdAt: -1 }).select("_id subscription ownerId").lean();
+      console.log('enforcePremiumPlan: found store: ', store);
+      if (store) {
+        storeId = String(store._id);
+      }
+    }
     
     if (!storeId) {
       throw new AppError(400, "STORE_CONTEXT_REQUIRED", "Store context is required");
     }
     const store = await StoreModel.findById(storeId).select("subscription ownerId").lean();
+    console.log('enforcePremiumPlan: store: ', store);
     if (!store) {
       throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
     }
@@ -62,6 +75,7 @@ export function enforcePremiumPlan(featureName: string = "this feature") {
       throw new AppError(403, "FORBIDDEN", "You do not have permission to access this store");
     }
     const plan = store.subscription?.plan ?? "free";
+    console.log('enforcePremiumPlan: plan: ', plan);
     if (!premiumPlans.has(plan)) {
       throw new AppError(402, "UPGRADE_REQUIRED", `A paid plan is required to use ${featureName}`);
     }

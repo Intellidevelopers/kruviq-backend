@@ -14,8 +14,11 @@ export class BaseTenantController<T extends TenantOwned> {
   ) {}
 
   list = async (req: Request, res: Response) => {
+    console.log('BaseTenantController.list: req.query: ', req.query);
     const storeIds = await this.resolveStoreIds(req);
+    console.log('BaseTenantController.list: storeIds: ', storeIds);
     const result = await this.service.list(storeIds, req.query as PaginationInput);
+    console.log('BaseTenantController.list: result: ', result);
     return successResponse(res, result.items, "Fetched successfully", 200, {
       page: result.page,
       limit: result.limit,
@@ -43,13 +46,19 @@ export class BaseTenantController<T extends TenantOwned> {
   };
 
   private async resolveStoreIds(req: Request) {
+    console.log('resolveStoreIds: req.actor: ', req.actor);
+    console.log('resolveStoreIds: req.tenant: ', req.tenant);
     if (req.actor?.storeId) {
+      console.log('resolveStoreIds: using req.actor.storeId: ', [req.actor.storeId]);
       return [req.actor.storeId];
     }
     if (req.tenant?.storeId) {
+      console.log('resolveStoreIds: using req.tenant.storeId: ', [req.tenant.storeId]);
       return [req.tenant.storeId];
     }
+    console.log('resolveStoreIds: calling ownerStoreIds for actor id: ', req.actor!.id);
     const stores = await this.storeContext.ownerStoreIds(req.actor!.id);
+    console.log('resolveStoreIds: ownerStoreIds returned: ', stores);
     return stores.map(String);
   }
 }

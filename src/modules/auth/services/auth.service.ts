@@ -6,6 +6,7 @@ import { isProduction, env } from "../../../config/env";
 import { rolePermissions, Roles } from "../../../constants/roles";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../../../utils/tokens";
 import { UserModel } from "../../users/models/user.model";
+import { StoreModel } from "../../stores/models/store.model";
 import { OtpModel } from "../models/otp.model";
 import { PasswordResetTokenModel } from "../models/password-reset-token.model";
 import { sendEmail } from "../../../services/email.service";
@@ -234,7 +235,12 @@ export class AuthService {
   private async issueTokens(userId: string, role: string, meta: { userAgent?: string; ip?: string }) {
     const sessionId = new Types.ObjectId().toString();
     const permissions = rolePermissions[role] ?? [];
-    const accessToken = signAccessToken({ sub: userId, role: role as never, permissions, sessionId });
+    
+    // Fetch user's store to include storeId in access token
+    const store = await StoreModel.findOne({ ownerId: userId }).sort({ createdAt: -1 }).select("_id").lean();
+    const storeId = store ? String(store._id) : undefined;
+    
+    const accessToken = signAccessToken({ sub: userId, role: role as never, permissions, sessionId, storeId });
     const refreshToken = signRefreshToken({ sub: userId, sessionId });
     const expiresAt = new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
 
