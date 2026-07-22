@@ -5,8 +5,8 @@ export const createOrderSchema = z.object({
     storeId: z.string().optional(),
     customerId: z.string().optional(),
     discountCode: z.string().optional(),
-    status: z.enum(["pending", "processing", "completed", "cancelled"]).default("pending"),
-    paymentMethod: z.enum(["bank_transfer", "cash_on_delivery"]).optional(),
+    status: z.enum(["pending", "processing", "completed", "cancelled", "pending_payment"]).default("pending"),
+    paymentMethod: z.enum(["bank_transfer", "cash_on_delivery", "transfer", "cod"]).optional(),
     paymentStatus: z.enum(["pending", "paid", "failed"]).optional(),
     items: z.array(
       z.object({
@@ -22,7 +22,8 @@ export const createOrderSchema = z.object({
       phone: z.string().min(5),
       address: z.string().min(5),
       state: z.string().optional()
-    })
+    }),
+    notes: z.string().optional()
   })
 });
 

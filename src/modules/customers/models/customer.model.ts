@@ -7,6 +7,7 @@ export interface CustomerDocument {
   email: string;
   phone: string;
   address: string;
+  state?: string;
   status: "active" | "blocked";
   createdAt: Date;
   updatedAt: Date;
@@ -19,6 +20,7 @@ const customerSchema = new Schema<CustomerDocument>(
     email: { type: String, required: true, lowercase: true, trim: true, index: true },
     phone: { type: String, required: true, trim: true },
     address: { type: String, required: true, trim: true },
+    state: { type: String },
     status: { type: String, enum: ['active', 'blocked'], default: 'active', index: true }
   },
   { timestamps: true }

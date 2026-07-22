@@ -4,8 +4,8 @@ export interface OrderDocument {
   _id: Types.ObjectId;
   storeId: Types.ObjectId;
   customerId?: Types.ObjectId;
-  status: "pending" | "processing" | "completed" | "cancelled";
-  paymentMethod?: "bank_transfer" | "cash_on_delivery";
+  status: "pending" | "processing" | "completed" | "cancelled" | "pending_payment";
+  paymentMethod?: "bank_transfer" | "cash_on_delivery" | "transfer" | "cod";
   paymentStatus?: "pending" | "paid" | "failed";
   items: Array<{ productId: Types.ObjectId; name: string; quantity: number; unitPrice: number }>;
   subtotal: number;
@@ -18,6 +18,7 @@ export interface OrderDocument {
   };
   total: number;
   customer: { name: string; email: string; phone: string; address: string; state?: string };
+  notes?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,8 +27,8 @@ const orderSchema = new Schema<OrderDocument>(
   {
     storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", index: true },
-    status: { type: String, enum: ["pending", "processing", "completed", "cancelled"], default: "pending", index: true },
-    paymentMethod: { type: String, enum: ["bank_transfer", "cash_on_delivery"] },
+    status: { type: String, enum: ["pending", "processing", "completed", "cancelled", "pending_payment"], default: "pending", index: true },
+    paymentMethod: { type: String, enum: ["bank_transfer", "cash_on_delivery", "transfer", "cod"] },
     paymentStatus: { type: String, enum: ["pending", "paid", "failed"], default: "pending" },
     items: [
       {
@@ -52,7 +53,8 @@ const orderSchema = new Schema<OrderDocument>(
       phone: { type: String, required: true },
       address: { type: String, required: true },
       state: String
-    }
+    },
+    notes: String
   },
   { timestamps: true }
 );

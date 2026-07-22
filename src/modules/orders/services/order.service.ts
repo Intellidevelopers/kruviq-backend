@@ -44,7 +44,7 @@ export class OrderService {
     }
     
     // Create or update customer
-    const customerInput = input.customer as { name: string; email: string; phone: string; address: string };
+    const customerInput = input.customer as { name: string; email: string; phone: string; address: string; state?: string };
     let customer = await CustomerModel.findOne({ 
       storeId: input.storeId, 
       email: customerInput.email 
@@ -57,6 +57,7 @@ export class OrderService {
         email: customerInput.email,
         phone: customerInput.phone,
         address: customerInput.address,
+        state: customerInput.state,
         status: "active"
       });
     } else {
@@ -66,17 +67,25 @@ export class OrderService {
         { 
           name: customerInput.name,
           phone: customerInput.phone,
-          address: customerInput.address 
+          address: customerInput.address,
+          state: customerInput.state
         }
       );
     }
     
+    // Map payment methods to canonical values
+    let paymentMethod = input.paymentMethod as string;
+    if (paymentMethod === "transfer") paymentMethod = "bank_transfer";
+    if (paymentMethod === "cod") paymentMethod = "cash_on_delivery";
+    
     const order = await OrderModel.create({ 
       ...input, 
+      paymentMethod,
       subtotal,
       discount,
       total, 
-      customerId: customer._id 
+      customerId: customer._id,
+      notes: input.notes
     });
     
     // Send order confirmation email to customer
