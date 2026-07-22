@@ -19,6 +19,14 @@ export const createStoreSchema = z.object({
       twitter: z.string().url().optional(),
       facebook: z.string().url().optional(),
       tiktok: z.string().url().optional()
+    }).optional(),
+    businessState: z.string().optional(),
+    codEnabled: z.boolean().optional(),
+    paymentInfo: z.object({
+      bankName: z.string().optional(),
+      accountName: z.string().optional(),
+      accountNumber: z.string().optional(),
+      note: z.string().optional()
     }).optional()
   })
 });
