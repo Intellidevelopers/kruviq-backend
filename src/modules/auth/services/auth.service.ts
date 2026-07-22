@@ -82,7 +82,13 @@ export class AuthService {
       console.warn("Failed to send login notification email:", err);
     }
     
-    return this.issueTokens(String(user._id), user.role, meta);
+    const tokens = await this.issueTokens(String(user._id), user.role, meta);
+    
+    // Return user without passwordHash
+    const userWithoutPassword = user.toObject();
+    delete (userWithoutPassword as any).passwordHash;
+    
+    return { ...tokens, user: userWithoutPassword };
   }
 
   async refresh(refreshToken: string | undefined, meta: { userAgent?: string; ip?: string }) {
@@ -134,7 +140,13 @@ export class AuthService {
     await user.save();
     await OtpModel.deleteOne({ _id: otpDoc._id });
 
-    return this.issueTokens(String(user._id), user.role, meta);
+    const tokens = await this.issueTokens(String(user._id), user.role, meta);
+
+    // Return user without passwordHash
+    const userWithoutPassword = user.toObject();
+    delete (userWithoutPassword as any).passwordHash;
+
+    return { ...tokens, user: userWithoutPassword };
   }
 
   async resendOtp(input: { email: string }) {

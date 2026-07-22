@@ -18,7 +18,7 @@ export class AuthController {
     const result = await authService.login(req.body, meta(req));
     res.cookie("refreshToken", result.refreshToken, result.cookieOptions);
     res.cookie("accessToken", result.accessToken, { ...result.cookieOptions, expires: undefined });
-    return successResponse(res, { accessToken: result.accessToken }, "Login successful");
+    return successResponse(res, { accessToken: result.accessToken, user: result.user }, "Login successful");
   };
 
   refresh = async (req: Request, res: Response) => {
@@ -41,7 +41,7 @@ export class AuthController {
     const result = await authService.verifyEmail(req.body, meta(req));
     res.cookie("refreshToken", result.refreshToken, result.cookieOptions);
     res.cookie("accessToken", result.accessToken, { ...result.cookieOptions, expires: undefined });
-    return successResponse(res, { accessToken: result.accessToken }, "Email verified successfully");
+    return successResponse(res, { accessToken: result.accessToken, user: result.user }, "Email verified successfully");
   };
 
   resendOtp = async (req: Request, res: Response) => {
