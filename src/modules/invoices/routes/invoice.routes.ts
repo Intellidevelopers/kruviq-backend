@@ -12,3 +12,4 @@ invoiceRouter.get("/", controller.getInvoices);
 invoiceRouter.get("/:id", controller.getInvoice);
 invoiceRouter.post("/orders/:orderId", controller.createInvoice);
 invoiceRouter.post("/:id/send", ...controller.sendInvoice);
+invoiceRouter.delete("/:id", controller.deleteInvoice);

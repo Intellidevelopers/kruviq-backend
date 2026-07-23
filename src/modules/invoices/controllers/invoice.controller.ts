@@ -84,4 +84,19 @@ export class InvoiceController {
       return successResponse(res, invoice, "Invoice sent successfully");
     })
   ];
+
+  /**
+   * Delete invoice
+   */
+  deleteInvoice = asyncHandler(async (req: Request, res: Response) => {
+    const storeIds = req.actor?.storeId ? [req.actor.storeId] : await productService.ownerStoreIds(req.actor!.id);
+    const invoiceId = req.params.id;
+    
+    if (storeIds.length === 0) {
+      throw new AppError(404, "INVOICE_NOT_FOUND", "Invoice not found");
+    }
+    
+    const invoice = await invoiceService.deleteInvoice(storeIds[0] as any, invoiceId as any);
+    return successResponse(res, invoice, "Invoice deleted successfully");
+  });
 }
