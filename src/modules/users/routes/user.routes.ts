@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../../../middleware/auth.middleware";
-import { asyncHandler } from "../../../middleware/async-handler";
+import { asyncHandler } from "../../../common/utils/async-handler";
 import { validate } from "../../../middleware/validate.middleware";
 import { UserController } from "../controllers/user.controller";
 import { changePasswordSchema, updateProfileSchema } from "../validators/user.validators";

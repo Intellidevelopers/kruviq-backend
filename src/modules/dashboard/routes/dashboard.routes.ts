@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Permissions } from "../../../constants/roles";
 import { authenticate, authorize } from "../../../middleware/auth.middleware";
-import { asyncHandler } from "../../../middleware/async-handler";
+import { asyncHandler } from "../../../common/utils/async-handler";
 import { DashboardModuleController } from "../controllers/dashboard.controller";
 
 const controller = new DashboardModuleController();

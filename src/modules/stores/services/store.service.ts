@@ -53,6 +53,7 @@ export class StoreService {
       subdomain: tempSubdomain,
       ownerId,
       status: "draft",
+      isOpen: true,
       onboarding: { storeCreated: true, domainSetupCompleted: false, firstProductCreated: false },
       subscription: { plan: "free", renewsAt: freeTrialEndsAt },
       usage: { products: 0, orders: 0 }
@@ -107,6 +108,14 @@ export class StoreService {
     return store;
   }
 
+  async updateAvailability(ownerId: string, storeId: string, isOpen: boolean) {
+    const store = await StoreModel.findOneAndUpdate({ _id: storeId, ownerId }, { isOpen }, { new: true });
+    if (!store) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+    return store;
+  }
+
   async addDomain(ownerId: string, storeId: string, hostname: string) {
     const dnsVerificationToken = crypto.randomBytes(24).toString("hex");
     const store = await StoreModel.findOneAndUpdate(
@@ -117,6 +126,26 @@ export class StoreService {
     if (!store) {
       throw new AppError(404, "STORE_NOT_FOUND", "Store not found or domain already exists");
     }
+    return store;
+  }
+
+  async deleteDomain(ownerId: string, storeId: string, hostname: string) {
+    const normalizedHostname = hostname.toLowerCase().trim();
+    const store = await StoreModel.findOne({ _id: storeId, ownerId });
+    if (!store) {
+      throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+    if (normalizedHostname === store.subdomain || normalizedHostname === `${store.subdomain}.kruviq.com`) {
+      throw new AppError(400, "DEFAULT_DOMAIN_PROTECTED", "Default store subdomain cannot be deleted");
+    }
+
+    const nextDomains = store.domains.filter((domain) => domain.hostname !== normalizedHostname);
+    if (nextDomains.length === store.domains.length) {
+      throw new AppError(404, "DOMAIN_NOT_FOUND", "Custom domain not found");
+    }
+
+    store.domains = nextDomains;
+    await store.save();
     return store;
   }
 

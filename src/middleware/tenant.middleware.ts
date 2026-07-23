@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { AppError } from "../common/errors/app-error";
 import { env, apiHosts } from "../config/env";
 import { StoreModel } from "../modules/stores/models/store.model";
-import { asyncHandler } from "./async-handler";
+import { asyncHandler } from "../common/utils/async-handler";
 import { logger } from "../utils/logger";
 
 export const tenantMiddleware = asyncHandler(async (req: Request, _res: Response, next: NextFunction) => {

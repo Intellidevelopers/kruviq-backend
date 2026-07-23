@@ -22,6 +22,7 @@ export interface StoreDocument {
     tiktok?: string;
   };
   status: "draft" | "active" | "suspended";
+  isOpen: boolean;
   onboarding: { storeCreated: boolean; domainSetupCompleted: boolean; firstProductCreated: boolean };
   domains: Array<{ hostname: string; verified: boolean; sslStatus: "pending" | "active" | "failed"; dnsVerificationToken: string }>;
   subscription: { plan: "free" | "starter" | "business" | "premium" | "growth" | "scale"; renewsAt?: Date };
@@ -60,6 +61,7 @@ const storeSchema = new Schema<StoreDocument>(
       tiktok: String
     },
     status: { type: String, enum: ["draft", "active", "suspended"], default: "draft", index: true },
+    isOpen: { type: Boolean, default: true, index: true },
     onboarding: {
       storeCreated: { type: Boolean, default: false },
       domainSetupCompleted: { type: Boolean, default: false },

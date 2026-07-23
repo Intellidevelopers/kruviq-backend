@@ -10,8 +10,8 @@ const crudRoutes = buildTenantCrudRoutes(
   controller,
   Permissions.MANAGE_PRODUCTS,
   createDiscountSchema,
-  updateDiscountSchema
+  updateDiscountSchema,
+  [enforcePremiumPlan("discount codes")]
 );
 export const discountRouter = Router();
-discountRouter.use(enforcePremiumPlan("discount codes"));
 discountRouter.use(crudRoutes);

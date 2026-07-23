@@ -7,6 +7,12 @@ import { sendEmail } from "../../../services/email.service";
 import { emailTemplates } from "../../../services/email-templates";
 import { DiscountService } from "../../discounts/services/discount.service";
 
+function formatOrderId(orderId: unknown) {
+  const raw = String(orderId);
+  const shortCode = raw.slice(-6).toUpperCase();
+  return `#${shortCode}`;
+}
+
 export class OrderService {
   private readonly discountService = new DiscountService();
 
@@ -87,12 +93,14 @@ export class OrderService {
       customerId: customer._id,
       notes: input.notes
     });
+
+    const displayOrderId = formatOrderId(order._id);
     
     // Send order confirmation email to customer
     await sendEmail(
       customerInput.email,
       "Order Confirmation - Kruviq",
-      emailTemplates.orderConfirmation(customerInput.name, String(order._id), total, items)
+      emailTemplates.orderConfirmation(customerInput.name, displayOrderId, total, items)
     );
     
     // Send new order notification to store owner
@@ -104,7 +112,7 @@ export class OrderService {
         emailTemplates.newOrderNotification(
           storeOwner.name,
           store.name,
-          String(order._id),
+          displayOrderId,
           customerInput.name,
           customerInput.email,
           total,

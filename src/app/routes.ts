@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { asyncHandler } from "../middleware/async-handler";
+import { asyncHandler } from "../common/utils/async-handler";
 import { successResponse } from "../common/http/api-response";
 import { StoreModel } from "../modules/stores/models/store.model";
 import { ProductModel } from "../modules/products/models/product.model";
@@ -48,7 +48,7 @@ export function buildRoutes() {
       const store = await StoreModel.findOne({
         subdomain: subdomainQuery.toLowerCase(),
         status: "active"
-      }).select("_id").lean();
+      }).select("_id isOpen").lean();
       if (store) {
         storeId = String(store._id);
       }
@@ -167,6 +167,11 @@ export function buildRoutes() {
 
     if (!storeId) {
       throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+    }
+
+    const store = await StoreModel.findById(storeId).select("isOpen").lean();
+    if (store?.isOpen === false) {
+      throw new AppError(423, "STORE_CLOSED", "This store is currently closed");
     }
 
     req.body.storeId = storeId;

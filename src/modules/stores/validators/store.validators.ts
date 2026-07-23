@@ -21,6 +21,7 @@ export const createStoreSchema = z.object({
       tiktok: z.string().url().optional()
     }).optional(),
     businessState: z.string().optional(),
+    isOpen: z.boolean().optional(),
     codEnabled: z.boolean().optional(),
     paymentInfo: z.object({
       bankName: z.string().optional(),
@@ -44,5 +45,11 @@ export const addDomainSchema = z.object({
 export const setupDomainSchema = z.object({
   body: z.object({
     subdomain: z.string().regex(/^[a-z0-9][a-z0-9-]{2,48}[a-z0-9]$/)
+  })
+});
+
+export const updateStoreAvailabilitySchema = z.object({
+  body: z.object({
+    isOpen: z.boolean()
   })
 });
