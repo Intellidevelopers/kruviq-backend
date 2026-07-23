@@ -22,6 +22,7 @@ import { subscriptionRouter } from "../modules/subscriptions/routes/subscription
 import { themeRouter } from "../modules/themes/routes/theme.routes";
 import { uploadsRouter } from "../modules/uploads/routes/uploads.routes";
 import { userRouter } from "../modules/users/routes/user.routes";
+import { invoiceRouter } from "../modules/invoices/routes/invoice.routes";
 
 export function buildRoutes() {
   const router = Router();
@@ -58,5 +59,6 @@ export function buildRoutes() {
   router.use("/dashboard", dashboardRouter);
   router.use("/admin", adminRouter);
   router.use("/emails", emailsRouter);
+  router.use("/invoices", invoiceRouter);
   return router;
 }
