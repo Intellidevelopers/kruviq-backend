@@ -5,6 +5,8 @@ import { StoreModel } from "../../stores/models/store.model";
 import { sendEmail } from "../../../services/email.service";
 import { formatMoney } from "../../../utils/format";
 import { AppError } from "../../../common/errors/app-error";
+import PDFDocument from "pdfkit";
+import { Readable } from "stream";
 
 export class InvoiceService {
   /**
@@ -12,10 +14,10 @@ export class InvoiceService {
    */
   private generateInvoiceNumber(storeId: Types.ObjectId): string {
     const date = new Date();
-    const year = date.getFullYear();
+    const year = date.getFullYear().toString().slice(-2);
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const random = Math.floor(Math.random() * 10000).toString().padStart(4, "0");
-    return `INV-${storeId.toString().slice(-4)}-${year}${month}-${random}`;
+    return `INV-${year}${month}-${random}`;
   }
 
   /**
@@ -35,7 +37,7 @@ export class InvoiceService {
       )
       .join("");
 
-    const discountHTML = invoice.discount
+    const discountHTML = invoice.discount && invoice.discount.code
       ? `
         <tr>
           <td colspan="3" style="padding: 8px; text-align: right;"><strong>Discount (${invoice.discount.code})</strong></td>
@@ -119,6 +121,91 @@ export class InvoiceService {
   }
 
   /**
+   * Generate invoice PDF as a Buffer
+   */
+  private generateInvoicePDF(invoice: any, store: any): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      const doc = new PDFDocument({ margin: 50 });
+      const chunks: Buffer[] = [];
+
+      doc.on("data", (chunk) => chunks.push(chunk));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+
+      // Header - Store info
+      doc.fontSize(20).text(store.name, { continued: false });
+      doc.fontSize(10).moveDown();
+      if (store.address) doc.text(store.address);
+      if (store.phoneNumber) doc.text(store.phoneNumber);
+      if (store.email) doc.text(store.email);
+
+      // Header - Invoice details
+      doc.moveUp(4).fontSize(16).text("Invoice", { align: "right" });
+      doc.fontSize(12).text(`#${invoice.invoiceNumber}`, { align: "right" });
+      doc.text(`Date: ${new Date(invoice.createdAt).toLocaleDateString()}`, { align: "right" });
+
+      // Bill To
+      doc.moveDown(2).fontSize(12).text("Bill To:");
+      doc.fontSize(10).text(invoice.customer.name);
+      if (invoice.customer.email) doc.text(invoice.customer.email);
+      if (invoice.customer.phone) doc.text(invoice.customer.phone);
+      if (invoice.customer.address) doc.text(invoice.customer.address);
+      if (invoice.customer.state) doc.text(invoice.customer.state);
+
+      // Items table
+      doc.moveDown(2);
+      const tableTop = doc.y;
+      const colWidths = [250, 80, 100, 100]; // Item, Qty, Unit Price, Amount
+      const startX = doc.x;
+
+      // Table headers
+      doc.fontSize(10).font("Helvetica-Bold");
+      doc.text("Item", startX, tableTop, { width: colWidths[0] });
+      doc.text("Qty", startX + colWidths[0], tableTop, { width: colWidths[1], align: "right" });
+      doc.text("Unit Price", startX + colWidths[0] + colWidths[1], tableTop, { width: colWidths[2], align: "right" });
+      doc.text("Amount", startX + colWidths[0] + colWidths[1] + colWidths[2], tableTop, { width: colWidths[3], align: "right" });
+
+      // Table line
+      doc.moveTo(startX, tableTop + 15).lineTo(startX + colWidths.reduce((a, b) => a + b, 0), tableTop + 15).stroke();
+
+      let y = tableTop + 25;
+      doc.font("Helvetica");
+
+      // Table rows
+      invoice.items.forEach((item: any) => {
+        doc.text(item.name, startX, y, { width: colWidths[0] });
+        doc.text(item.quantity.toString(), startX + colWidths[0], y, { width: colWidths[1], align: "right" });
+        doc.text(formatMoney(item.unitPrice), startX + colWidths[0] + colWidths[1], y, { width: colWidths[2], align: "right" });
+        doc.text(formatMoney(item.unitPrice * item.quantity), startX + colWidths[0] + colWidths[1] + colWidths[2], y, { width: colWidths[3], align: "right" });
+        y += 20;
+      });
+
+      // Subtotal
+      y += 10;
+      doc.text("Subtotal", startX + colWidths[0] + colWidths[1], y, { width: colWidths[2], align: "right" });
+      doc.text(formatMoney(invoice.subtotal), startX + colWidths[0] + colWidths[1] + colWidths[2], y, { width: colWidths[3], align: "right" });
+      y += 20;
+
+      // Discount
+      if (invoice.discount && invoice.discount.code) {
+        doc.text(`Discount (${invoice.discount.code})`, startX + colWidths[0] + colWidths[1], y, { width: colWidths[2], align: "right" });
+        doc.text(`-${formatMoney(invoice.discount.amount)}`, startX + colWidths[0] + colWidths[1] + colWidths[2], y, { width: colWidths[3], align: "right" });
+        y += 20;
+      }
+
+      // Total
+      doc.font("Helvetica-Bold").fontSize(14);
+      doc.text("Total", startX + colWidths[0] + colWidths[1], y, { width: colWidths[2], align: "right" });
+      doc.text(formatMoney(invoice.total), startX + colWidths[0] + colWidths[1] + colWidths[2], y, { width: colWidths[3], align: "right" });
+
+      // Footer
+      doc.moveDown(4).fontSize(10).font("Helvetica").text("Thank you for your business!", { align: "center" });
+
+      doc.end();
+    });
+  }
+
+  /**
    * Create invoice for an order
    */
   async createInvoice(storeId: Types.ObjectId, orderId: Types.ObjectId) {
@@ -167,10 +254,17 @@ export class InvoiceService {
     }
 
     const html = this.generateInvoiceHTML(invoice, store);
+    const pdfBuffer = await this.generateInvoicePDF(invoice, store);
     const to = customerEmail || invoice.customer.email;
     const subject = `Invoice #${invoice.invoiceNumber} from ${store.name}`;
 
-    await sendEmail(to, subject, html);
+    await sendEmail(to, subject, html, [
+      {
+        filename: `Invoice-${invoice.invoiceNumber}.pdf`,
+        content: pdfBuffer,
+        contentType: "application/pdf"
+      }
+    ]);
 
     // Update invoice status
     invoice.status = "sent";
