@@ -14,6 +14,16 @@ export interface ProductDocument {
   colors: string[];
   categoryId?: Types.ObjectId;
   featured: boolean;
+  sku?: string;
+  weight?: number;
+  dimensions?: {
+    length?: number;
+    width?: number;
+    height?: number;
+  };
+  tags: string[];
+  brand?: string;
+  isVisible: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,10 +46,20 @@ const productSchema = new Schema<ProductDocument>(
     sizes: [{ type: String }],
     colors: [{ type: String }],
     categoryId: { type: Schema.Types.ObjectId, ref: "Category", index: true },
-    featured: { type: Boolean, default: false, index: true }
+    featured: { type: Boolean, default: false, index: true },
+    sku: { type: String, trim: true, index: true },
+    weight: { type: Number, min: 0 },
+    dimensions: {
+      length: { type: Number, min: 0 },
+      width: { type: Number, min: 0 },
+      height: { type: Number, min: 0 }
+    },
+    tags: [{ type: String, trim: true }],
+    brand: { type: String, trim: true },
+    isVisible: { type: Boolean, default: true, index: true }
   },
   { timestamps: true }
 );
 
-productSchema.index({ storeId: 1, name: "text", description: "text" });
+productSchema.index({ storeId: 1, name: "text", description: "text", tags: "text" });
 export const ProductModel = model<ProductDocument>("Product", productSchema);

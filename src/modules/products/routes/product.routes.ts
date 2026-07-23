@@ -6,6 +6,7 @@ import { asyncHandler } from "../../../middleware/async-handler";
 import { enforceProductLimit } from "../../../middleware/subscription.middleware";
 import { validate } from "../../../middleware/validate.middleware";
 import { successResponse } from "../../../common/http/api-response";
+import { AppError } from "../../../common/errors/app-error";
 import { ProductModel } from "../models/product.model";
 import { ProductController } from "../controllers/product.controller";
 import { ProductService } from "../services/product.service";
@@ -15,6 +16,7 @@ import { StoreModel } from "../../stores/models/store.model";
 const controller = new ProductController();
 const productService = new ProductService();
 export const productRouter = Router();
+export const productStorefrontRouter = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 8 },
@@ -77,3 +79,59 @@ productRouter.delete(
     return successResponse(res, null, "Deleted successfully");
   })
 );
+
+// Storefront product routes (public)
+productStorefrontRouter.get("/", asyncHandler(async (req, res) => {
+  let storeId: string | undefined = req.tenant?.storeId;
+  const subdomainQuery = req.query.subdomain as string | undefined;
+
+  // If no tenant from hostname, try to get from subdomain query param
+  if (!storeId && subdomainQuery) {
+    const store = await StoreModel.findOne({
+      subdomain: subdomainQuery.toLowerCase(),
+      status: "active"
+    }).select("_id").lean();
+    if (store) {
+      storeId = String(store._id);
+    }
+  }
+
+  if (!storeId) {
+    throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+  }
+  const page = Math.max(Number(req.query.page ?? 1), 1);
+  const limit = Math.min(Math.max(Number(req.query.limit ?? 20), 1), 100);
+  const skip = (page - 1) * limit;
+  const filter = { storeId, isVisible: true };
+  const [items, total] = await Promise.all([
+    ProductModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    ProductModel.countDocuments(filter)
+  ]);
+  return successResponse(res, items, "Products fetched successfully", 200, { page, limit, total });
+}));
+
+productStorefrontRouter.get("/:id", asyncHandler(async (req, res) => {
+  let storeId: string | undefined = req.tenant?.storeId;
+  const subdomainQuery = req.query.subdomain as string | undefined;
+  const productId = req.params.id;
+
+  // If no tenant from hostname, try to get from subdomain query param
+  if (!storeId && subdomainQuery) {
+    const store = await StoreModel.findOne({
+      subdomain: subdomainQuery.toLowerCase(),
+      status: "active"
+    }).select("_id").lean();
+    if (store) {
+      storeId = String(store._id);
+    }
+  }
+
+  if (!storeId) {
+    throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+  }
+  const product = await ProductModel.findOne({ _id: productId, storeId, isVisible: true }).lean();
+  if (!product) {
+    throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found");
+  }
+  return successResponse(res, product, "Product fetched successfully");
+}));

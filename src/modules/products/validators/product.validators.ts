@@ -26,6 +26,19 @@ const discountFromForm = z.preprocess((value) => {
   endsAt: z.coerce.date().optional()
 }).optional());
 
+const dimensionsFromForm = z.preprocess((value) => {
+  if (!value || typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}, z.object({
+  length: z.coerce.number().min(0).optional(),
+  width: z.coerce.number().min(0).optional(),
+  height: z.coerce.number().min(0).optional()
+}).optional());
+
 export const createProductSchema = z.object({
   body: z.object({
     storeId: z.string().optional(),
@@ -39,7 +52,13 @@ export const createProductSchema = z.object({
     sizes: arrayFromForm.default([]),
     colors: arrayFromForm.default([]),
     categoryId: z.string().optional(),
-    featured: z.coerce.boolean().default(false)
+    featured: z.coerce.boolean().default(false),
+    sku: z.string().trim().optional(),
+    weight: z.coerce.number().min(0).optional(),
+    dimensions: dimensionsFromForm,
+    tags: arrayFromForm.default([]),
+    brand: z.string().trim().optional(),
+    isVisible: z.coerce.boolean().default(true)
   })
 });
 

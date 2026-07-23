@@ -4,9 +4,11 @@ import { Permissions } from "../../../constants/roles";
 import { authenticate, authorize } from "../../../middleware/auth.middleware";
 import { asyncHandler } from "../../../middleware/async-handler";
 import { validate } from "../../../middleware/validate.middleware";
+import { AppError } from "../../../common/errors/app-error";
 import { OrderController } from "../controllers/order.controller";
 import { OrderModel } from "../models/order.model";
 import { OrderService } from "../services/order.service";
+import { StoreModel } from "../../stores/models/store.model";
 import { createOrderSchema, updateOrderSchema } from "../validators/order.validators";
 
 const controller = new OrderController();
@@ -51,3 +53,43 @@ orderRouter.delete(
     return successResponse(res, null, "Deleted successfully");
   })
 );
+
+export const orderStorefrontRouter = Router();
+// Storefront order routes (public)
+orderStorefrontRouter.post("/orders", validate(createOrderSchema), asyncHandler(async (req, res) => {
+  let storeId: string | undefined = req.tenant?.storeId;
+  const subdomainQuery = req.query.subdomain as string | undefined;
+
+  // If no tenant from hostname, try to get from subdomain query param or request body
+  if (!storeId && subdomainQuery) {
+    const store = await StoreModel.findOne({
+      subdomain: subdomainQuery.toLowerCase(),
+      status: "active"
+    }).select("_id").lean();
+    if (store) {
+      storeId = String(store._id);
+    }
+  }
+
+  if (!storeId && req.body.storeId) {
+    const store = await StoreModel.findOne({
+      _id: req.body.storeId,
+      status: "active"
+    }).select("_id").lean();
+    if (store) {
+      storeId = String(store._id);
+    }
+  }
+
+  if (!storeId) {
+    throw new AppError(404, "STORE_NOT_FOUND", "Store not found");
+  }
+
+  const store = await StoreModel.findById(storeId).select("isOpen").lean();
+  if (store?.isOpen === false) {
+    throw new AppError(423, "STORE_CLOSED", "This store is currently closed");
+  }
+
+  req.body.storeId = storeId;
+  return controller.create(req, res);
+}));
